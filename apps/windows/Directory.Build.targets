@@ -1,0 +1,18 @@
+<Project>
+  <!--
+    Convenience for local runs: copy the native virtual-camera DLL next to any
+    executable output so NativeVirtualCamera can P/Invoke it without a manual copy.
+    Conditional on the DLL existing, so managed-only CI builds (which run before the
+    native build) are unaffected. Production deployment is handled by the installer.
+  -->
+  <Target Name="CopyPhoneCamVCam" AfterTargets="Build"
+          Condition="'$(OutputType)' == 'Exe' or '$(OutputType)' == 'WinExe'">
+    <PropertyGroup>
+      <PhoneCamVCamDll>$(MSBuildThisFileDirectory)..\..\native\windows-media\x64\Release\PhoneCamVCam.dll</PhoneCamVCamDll>
+    </PropertyGroup>
+    <Copy Condition="Exists('$(PhoneCamVCamDll)')"
+          SourceFiles="$(PhoneCamVCamDll)"
+          DestinationFolder="$(OutDir)"
+          SkipUnchangedFiles="true" />
+  </Target>
+</Project>
