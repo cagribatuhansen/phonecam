@@ -9,3 +9,5 @@ EXPORTS
     PhoneCam_VCam_Start
     PhoneCam_VCam_SubmitFrame
     PhoneCam_VCam_Stop
+    PhoneCam_VCam_LastHResult
+    PhoneCam_VCam_LastMissingIID

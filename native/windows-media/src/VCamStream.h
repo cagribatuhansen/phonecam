@@ -4,9 +4,11 @@
 // PhoneCam virtual camera media stream. Implements IMFMediaStream: it owns an event
 // queue, exposes the NV12 stream descriptor, and on each RequestSample produces an
 // IMFSample from the shared FrameSource with correct timestamp/duration.
+// Chain so QueryInterface answers IMFMediaStream AND its IMFMediaEventGenerator
+// base (the pipeline QIs the stream for the event generator).
 class VCamStream : public RuntimeClass<
     RuntimeClassFlags<ClassicCom>,
-    IMFMediaStream>
+    Microsoft::WRL::ChainInterfaces<IMFMediaStream, IMFMediaEventGenerator>>
 {
 public:
     VCamStream() = default;

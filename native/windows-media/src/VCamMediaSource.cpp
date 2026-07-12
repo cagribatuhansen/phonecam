@@ -20,6 +20,14 @@ HRESULT VCamMediaSource::CreateVideoType(UINT32 w, UINT32 h, UINT32 fpsNum, UINT
     return S_OK;
 }
 
+IFACEMETHODIMP VCamMediaSource::QueryInterface(REFIID riid, void** ppv)
+{
+    HRESULT hr = __super::QueryInterface(riid, ppv);
+    if (hr == E_NOINTERFACE)
+        g_lastFailedIID = riid;   // lightweight diagnostic, no I/O
+    return hr;
+}
+
 HRESULT VCamMediaSource::RuntimeClassInitialize()
 {
     RETURN_IF_FAILED(MFCreateEventQueue(&m_eventQueue));
@@ -181,4 +189,38 @@ IFACEMETHODIMP VCamMediaSource::SetD3DManager(IUnknown* /*manager*/)
 {
     // Software source produces system-memory NV12; no D3D manager needed.
     return E_NOTIMPL;
+}
+
+// ---- IMFGetService ---------------------------------------------------------
+
+IFACEMETHODIMP VCamMediaSource::GetService(REFGUID /*guidService*/, REFIID riid, LPVOID* ppv)
+{
+    RETURN_HR_IF_NULL(ppv, E_POINTER);
+    *ppv = nullptr;
+    // The source itself is the only service object we expose.
+    if (riid == __uuidof(IMFMediaSourceEx) || riid == __uuidof(IMFMediaSource))
+        return QueryInterface(riid, ppv);
+    return MF_E_UNSUPPORTED_SERVICE;
+}
+
+// ---- IKsControl ------------------------------------------------------------
+// No camera controls (brightness, PTZ, etc.) are supported; report "not found"
+// so the Frame Server accepts the source and simply exposes no controls.
+
+IFACEMETHODIMP VCamMediaSource::KsProperty(PKSPROPERTY, ULONG, LPVOID, ULONG, ULONG* bytesReturned)
+{
+    if (bytesReturned) *bytesReturned = 0;
+    return HRESULT_FROM_WIN32(ERROR_SET_NOT_FOUND);
+}
+
+IFACEMETHODIMP VCamMediaSource::KsMethod(PKSMETHOD, ULONG, LPVOID, ULONG, ULONG* bytesReturned)
+{
+    if (bytesReturned) *bytesReturned = 0;
+    return HRESULT_FROM_WIN32(ERROR_SET_NOT_FOUND);
+}
+
+IFACEMETHODIMP VCamMediaSource::KsEvent(PKSEVENT, ULONG, LPVOID, ULONG, ULONG* bytesReturned)
+{
+    if (bytesReturned) *bytesReturned = 0;
+    return HRESULT_FROM_WIN32(ERROR_SET_NOT_FOUND);
 }

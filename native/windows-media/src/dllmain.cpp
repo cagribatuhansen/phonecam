@@ -5,11 +5,12 @@
 // Requires the Windows 11 SDK to compile (Media Foundation + mfvirtualcamera.h).
 
 #include "Common.h"
-#include "VCamMediaSource.h"
+#include "VCamActivate.h"
 #include <new>
 #include <string>
 
 std::atomic<long> g_moduleRefCount{0};
+GUID g_lastFailedIID = {};
 static HMODULE g_module = nullptr;
 
 // ---- Class factory ---------------------------------------------------------
@@ -24,9 +25,11 @@ public:
         *ppv = nullptr;
         if (outer != nullptr) return CLASS_E_NOAGGREGATION;
 
-        ComPtr<VCamMediaSource> source;
-        RETURN_IF_FAILED(Microsoft::WRL::MakeAndInitialize<VCamMediaSource>(&source));
-        return source.CopyTo(riid, ppv);
+        // The Frame Server expects the registered CLSID to be an IMFActivate that
+        // produces the media source via ActivateObject().
+        ComPtr<VCamActivate> activate;
+        RETURN_IF_FAILED(Microsoft::WRL::MakeAndInitialize<VCamActivate>(&activate));
+        return activate.CopyTo(riid, ppv);
     }
 
     IFACEMETHODIMP LockServer(BOOL lock) override

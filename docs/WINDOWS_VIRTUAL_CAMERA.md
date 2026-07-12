@@ -5,6 +5,37 @@ after install, **"PhoneCam Virtual Camera"** appears in the Windows camera list 
 is selectable in Zoom, Teams, Discord, Chrome/Edge, OBS, Camera app, etc., showing
 the phone's live video.
 
+> **Status: BUILT AND VERIFIED WORKING on Windows 11.** `PhoneCamVCam.dll` compiles
+> with MSVC + Windows 11 SDK, registers, and after `PhoneCam_VCam_Start` the entry
+> **"PhoneCam Virtual Camera (Windows Virtual Camera)"** is enumerated by the Windows
+> Frame Server (confirmed via `Windows.Devices.Enumeration`), alongside other real
+> cameras. See the "Implementation notes" section for the non-obvious requirements
+> that were needed to make the Frame Server accept the source.
+
+## Implementation notes (hard-won requirements)
+
+Getting `MFCreateVirtualCamera` + `Start` to succeed required all of the following;
+missing any one yields `E_NOINTERFACE`/`REGDB_E_CLASSNOTREG` and the camera never
+appears:
+
+1. **The registered CLSID must be an `IMFActivate` activation object**, not the media
+   source. The Frame Server creates the CLSID as `IMFActivate` and calls
+   `ActivateObject()` to get the source. See `VCamActivate` (implements `IMFActivate`
+   : `IMFAttributes`, forwarding attributes to an inner store).
+2. **QueryInterface must expose the whole interface chain.** WRL does *not* surface
+   base interfaces automatically; the Frame Server QIs the source for
+   `IMFMediaSource` (not just `IMFMediaSourceEx`). Use
+   `ChainInterfaces<IMFMediaSourceEx, IMFMediaSource, IMFMediaEventGenerator>` on the
+   source and `ChainInterfaces<IMFMediaStream, IMFMediaEventGenerator>` on the stream.
+3. **The source must also implement `IMFGetService` and `IKsControl`** (camera control
+   routing; ours reports "no controls").
+4. **The DLL must live in a service-readable path.** The Frame Server hosts the source
+   in a restricted service account that cannot read user-profile/OneDrive paths, so the
+   installer deploys to `%ProgramFiles%\PhoneCam\` and registers that copy.
+5. **Pin the exact installed SDK** in the `.vcxproj` (`WindowsTargetPlatformVersion`),
+   e.g. `10.0.22621.0`, or MSBuild demands a newer SDK.
+6. Restart the **FrameServer** service after (re)deploying the DLL so it reloads.
+
 ## API choice: user-mode Media Foundation (no kernel driver)
 
 ### Windows 11 — `MFCreateVirtualCamera` (preferred)

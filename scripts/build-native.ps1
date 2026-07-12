@@ -14,14 +14,22 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $nativeDir = Join-Path $root 'native\windows-media'
 
-function Find-VsDevCmd {
+function Find-VsWithCpp {
+    # Prefer vswhere, but fall back to probing for an MSVC toolset directly, since
+    # vswhere -requires can return empty right after a workload install.
     $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
-    if (-not (Test-Path $vswhere)) { return $null }
-    $path = & $vswhere -latest -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath 2>$null
-    if ($path) { return $path } else { return $null }
+    if (Test-Path $vswhere) {
+        $path = & $vswhere -latest -products * -property installationPath 2>$null
+        if ($path -and (Test-Path (Join-Path $path 'VC\Tools\MSVC'))) { return $path }
+    }
+    foreach ($ed in 'BuildTools','Community','Professional','Enterprise') {
+        $p = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\2022\$ed"
+        if (Test-Path (Join-Path $p 'VC\Tools\MSVC')) { return $p }
+    }
+    return $null
 }
 
-$vsPath = Find-VsDevCmd
+$vsPath = Find-VsWithCpp
 $hasCMake = [bool](Get-Command cmake -ErrorAction SilentlyContinue)
 
 if (-not $vsPath) {
@@ -47,7 +55,7 @@ if ($hasCMake) {
     Write-Host "CMake not found; building with MSBuild + vcxproj ($Configuration)..." -ForegroundColor Cyan
     $msbuild = Join-Path $vsPath 'MSBuild\Current\Bin\MSBuild.exe'
     if (-not (Test-Path $msbuild)) { Write-Error "MSBuild not found under $vsPath"; exit 1 }
-    & $msbuild (Join-Path $nativeDir 'PhoneCamVCam.vcxproj') /p:Configuration=$Configuration /p:Platform=x64 /m
+    & $msbuild (Join-Path $nativeDir 'PhoneCamVCam.vcxproj') /p:Configuration=$Configuration /p:Platform=x64 /m /nologo
     if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     $outDll = Join-Path $nativeDir "x64\$Configuration\PhoneCamVCam.dll"
 }

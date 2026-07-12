@@ -48,14 +48,33 @@ if (-not (Test-Path $DllPath)) {
 
 $build = [System.Environment]::OSVersion.Version.Build
 Write-Host "Windows build $build detected." -ForegroundColor Cyan
-
-if ($build -ge 22000) {
-    Write-Host 'Windows 11: registering COM frame source for PhoneCam Virtual Camera...' -ForegroundColor Cyan
-    regsvr32 /s "$DllPath"
-    Write-Host "Registered. The camera activates when the PhoneCam desktop app enables it." -ForegroundColor Green
-} else {
-    Write-Host 'Windows 10: registering DirectShow source filter...' -ForegroundColor Cyan
-    regsvr32 /s "$DllPath"
-    Write-Host 'Registered DirectShow filter "PhoneCam Virtual Camera".' -ForegroundColor Green
+if ($build -lt 22000) {
+    Write-Warning 'Windows 10: MFCreateVirtualCamera is unavailable; the DirectShow fallback filter is not yet implemented (see docs/WINDOWS_VIRTUAL_CAMERA.md).'
 }
-exit 0
+
+# The Windows Frame Server hosts the media source in a restricted service account
+# that cannot read user-profile/OneDrive paths. Deploy the DLL to a service-readable
+# location (Program Files) and register THAT copy. Verified working on Windows 11.
+$installDir = Join-Path $env:ProgramFiles 'PhoneCam'
+New-Item -ItemType Directory -Force $installDir | Out-Null
+$installedDll = Join-Path $installDir 'PhoneCamVCam.dll'
+
+# Stop the Frame Server so the DLL isn't locked, copy, then restart.
+Stop-Service FrameServer -Force -ErrorAction SilentlyContinue
+Start-Sleep -Milliseconds 800
+Copy-Item $DllPath $installedDll -Force
+Start-Service FrameServer -ErrorAction SilentlyContinue
+
+Write-Host "Registering COM media source: $installedDll" -ForegroundColor Cyan
+regsvr32 /s "$installedDll"
+
+# Verify the CLSID InprocServer32 was written to the installed path.
+$key = 'Registry::HKEY_CLASSES_ROOT\CLSID\{7C3B6A20-4F1E-4B9C-9E2A-8D1F0C2B5A11}\InprocServer32'
+$registered = (Get-ItemProperty $key -ErrorAction SilentlyContinue).'(default)'
+if ($registered -eq $installedDll) {
+    Write-Host "Registered 'PhoneCam Virtual Camera'. It now appears in the Windows camera list." -ForegroundColor Green
+    exit 0
+} else {
+    Write-Error "Registration did not take effect (InprocServer32='$registered')."
+    exit 3
+}

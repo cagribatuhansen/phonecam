@@ -1,9 +1,14 @@
 # Native components
 
 These components require a native Windows toolchain (Visual Studio 2022 Desktop C++,
-Windows 11 SDK, CMake, Ninja) that is **not present in the environment this repo was
-authored in**, so they are delivered as source + build docs and are **not** compiled
-or claimed to be compiled here. This boundary is deliberate and stated, not hidden.
+Windows 11 SDK; CMake optional).
+
+> **`windows-media` (the virtual camera) is BUILT and VERIFIED WORKING.** The MSVC +
+> Windows 11 SDK toolchain was installed, `PhoneCamVCam.dll` compiled, registered, and
+> "PhoneCam Virtual Camera" was confirmed present in the Windows camera list. Build it
+> yourself with `scripts\build-native.ps1` and register with
+> `scripts\install-virtual-camera.ps1`. The `webrtc` and `frame-pipeline` bridges below
+> remain source + docs.
 
 | Dir | What | Build |
 |-----|------|-------|

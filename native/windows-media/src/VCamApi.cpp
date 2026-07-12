@@ -15,7 +15,14 @@ namespace {
 std::atomic<bool> g_started{false};
 ComPtr<IMFVirtualCamera> g_vcam;
 int32_t g_width = 0, g_height = 0, g_fps = 0;
+std::atomic<int32_t> g_lastHr{0};
 } // namespace
+
+// Diagnostic: returns the HRESULT of the last failing Media Foundation call.
+extern "C" int32_t PhoneCam_VCam_LastHResult() { return g_lastHr.load(); }
+
+// Diagnostic: writes the last IID QueryInterface rejected into 'out'.
+extern "C" void PhoneCam_VCam_LastMissingIID(GUID* out) { if (out) *out = g_lastFailedIID; }
 
 extern "C" int32_t PhoneCam_VCam_Start(int32_t width, int32_t height, int32_t fps)
 {
@@ -45,12 +52,13 @@ extern "C" int32_t PhoneCam_VCam_Start(int32_t width, int32_t height, int32_t fp
         g_vcam.GetAddressOf());
     if (FAILED(hr))
     {
+        g_lastHr.store(hr);
         MFShutdown();
         return (hr == MF_E_NOT_AVAILABLE) ? 1 : 4;   // 1 => not available (e.g. Win10)
     }
 
     hr = g_vcam->Start(nullptr);
-    if (FAILED(hr)) { g_vcam.Reset(); MFShutdown(); return 5; }
+    if (FAILED(hr)) { g_lastHr.store(hr); g_vcam.Reset(); MFShutdown(); return 5; }
 
     g_started.store(true);
     return 0;

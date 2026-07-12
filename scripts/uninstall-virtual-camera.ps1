@@ -17,11 +17,18 @@ function Test-Admin {
 }
 if (-not (Test-Admin)) { Write-Error 'Administrator rights required.'; exit 1 }
 
-if (-not $DllPath) { $DllPath = Join-Path $root 'native\windows-media\build\Release\PhoneCamVCam.dll' }
+# The installed DLL lives under Program Files (see install-virtual-camera.ps1).
+if (-not $DllPath) { $DllPath = Join-Path $env:ProgramFiles 'PhoneCam\PhoneCamVCam.dll' }
 
 if (Test-Path $DllPath) {
     Write-Host "Unregistering $DllPath ..." -ForegroundColor Cyan
     regsvr32 /u /s "$DllPath"
+    Stop-Service FrameServer -Force -ErrorAction SilentlyContinue
+    Start-Sleep -Milliseconds 500
+    Remove-Item $DllPath -Force -ErrorAction SilentlyContinue
+    Start-Service FrameServer -ErrorAction SilentlyContinue
+    $dir = Split-Path $DllPath
+    if ((Test-Path $dir) -and -not (Get-ChildItem $dir -ErrorAction SilentlyContinue)) { Remove-Item $dir -Force -ErrorAction SilentlyContinue }
 }
 
 # Clean any leftover CLSID registration for the frame source (GUID from the native project).
