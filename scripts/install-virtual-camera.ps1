@@ -26,7 +26,14 @@ function Test-Admin {
 if (-not (Test-Admin)) { Write-Error 'Administrator rights required.'; exit 1 }
 
 if (-not $DllPath) {
-    $DllPath = Join-Path $root 'native\windows-media\build\Release\PhoneCamVCam.dll'
+    # Search both the CMake and MSBuild output locations.
+    $candidates = @(
+        'native\windows-media\build\Release\PhoneCamVCam.dll',
+        'native\windows-media\build\PhoneCamVCam.dll',
+        'native\windows-media\x64\Release\PhoneCamVCam.dll'
+    ) | ForEach-Object { Join-Path $root $_ }
+    $DllPath = $candidates | Where-Object { Test-Path $_ } | Select-Object -First 1
+    if (-not $DllPath) { $DllPath = $candidates[0] }
 }
 
 if (-not (Test-Path $DllPath)) {

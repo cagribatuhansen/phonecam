@@ -37,24 +37,33 @@ user-mode MF virtual camera** there. The documented options, in order of prefere
 **We therefore target Windows 11 as primary** and ship the DirectShow filter as the
 Windows 10 path with the caveat above stated to the user.
 
-## Component layout
+## Component layout (implemented)
 
 ```
 native/windows-media/
-  PhoneCamVCam/            # C++ COM DLL
-    dllmain.cpp            # DllRegisterServer/UnregisterServer, class factory
-    VCamMediaSource.*      # IMFMediaSource frame source (Win11)
-    VCamStream.*           # IMFMediaStream producing NV12 samples
-    FrameQueue.*           # lock-free-ish SPSC queue of pooled NV12 buffers
-    DShowSourceFilter.*    # Win10 DirectShow CSourceStream (FillBuffer)
-    StandbyFrame.*         # PhoneCam "waiting for phone" test/standby pattern
-  CMakeLists.txt
+  src/
+    Common.h              # includes, CLSID_PhoneCamMediaSource, module ref count
+    dllmain.cpp           # class factory + DllGetClassObject/Register/Unregister
+                          #   (real HKCR\CLSID InprocServer32 writes)
+    VCamApi.h/.cpp        # C ABI (Start/SubmitFrame/Stop) + MFCreateVirtualCamera
+    VCamMediaSource.h/.cpp# IMFMediaSourceEx: descriptors, NV12 media type, Start/Stop
+    VCamStream.h/.cpp     # IMFMediaStream: RequestSample -> IMFSample from FrameSource
+    FrameSource.h/.cpp    # shared producer/consumer bridge + C++ standby generator
+    FrameQueue.h/.cpp     # bounded drop-oldest NV12 ring (never stalls/freezes)
+    PhoneCamVCam.def      # COM + C ABI exports
+  CMakeLists.txt          # CMake build
+  PhoneCamVCam.vcxproj    # MSBuild build (no CMake needed)
 apps/windows/PhoneCam.VirtualCamera/   # managed wrapper (P/Invoke) + lifecycle
 ```
 
-The managed `PhoneCam.VirtualCamera` writes decoded NV12 frames (from
-`PhoneCam.WebRTC`) into a shared memory ring the native source drains, so the CLR
-never blocks the Frame Server thread.
+The full COM media source (source + stream + class factory + registration) is
+**implemented**, not stubbed. The managed `PhoneCam.VirtualCamera` submits decoded
+NV12 frames through the C ABI into `FrameSource`, which `VCamStream` drains on each
+`RequestSample`, so the CLR never blocks the Frame Server thread. When no frame is
+queued, `FrameSource` emits an animated standby frame (never a frozen/last frame).
+
+> The Windows 10 DirectShow fallback filter is documented above but not yet coded;
+> the Windows 11 Media Foundation path is the implemented one.
 
 ## Behavioural requirements (implemented in the native source)
 
@@ -69,11 +78,28 @@ never blocks the Frame Server thread.
 
 ## Build (requires toolchain not present in this repo's build env)
 
+One command handles toolchain detection, CMake-or-MSBuild, and a clear install hint
+if the C++ tools are missing:
+
 ```powershell
-# Prereqs: Visual Studio 2022 (Desktop C++), Windows 11 SDK, CMake, Ninja
-cmake -S native\windows-media -B native\windows-media\build -G Ninja -DCMAKE_BUILD_TYPE=Release
+.\scripts\build-native.ps1
+```
+
+If the C++ toolset / Windows 11 SDK are not installed, the script prints:
+
+```powershell
+winget install --id Microsoft.VisualStudio.2022.BuildTools --override `
+  "--quiet --add Microsoft.VisualStudio.Workload.VCTools --add Microsoft.VisualStudio.Component.Windows11SDK.22621"
+```
+
+Manual equivalents:
+
+```powershell
+# CMake:
+cmake -S native\windows-media -B native\windows-media\build -DCMAKE_BUILD_TYPE=Release
 cmake --build native\windows-media\build --config Release
-# Produces native\windows-media\build\Release\PhoneCamVCam.dll
+# or MSBuild (no CMake):
+msbuild native\windows-media\PhoneCamVCam.vcxproj /p:Configuration=Release /p:Platform=x64
 ```
 
 ## Register / unregister

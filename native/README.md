@@ -11,17 +11,26 @@ or claimed to be compiled here. This boundary is deliberate and stated, not hidd
 | `webrtc/` | libwebrtc receive/decode bridge exposing a C ABI consumed by `PhoneCam.WebRTC` | libwebrtc prebuilt + `cmake` — see docs/ARCHITECTURE.md |
 | `frame-pipeline/` | D3D11/NV12 zero-copy helpers shared by decode → preview → virtual camera | `cmake` |
 
-### What IS complete and honest here
+### What IS written here (full implementation, not stubs)
 
-- The **C ABI contracts** (`VCamApi.h`) and the **managed P/Invoke** against them
-  (`NativeVirtualCamera.cs`) — a real, compile-checked boundary.
-- The **thread-safe `FrameQueue`** (drop-oldest, never-stall) in full.
-- The **MFCreateVirtualCamera lifecycle** in `VCamApi.cpp` (Win11 path, with the
-  Win10 not-available branch returning code 1).
+- **C ABI** (`VCamApi.cpp`) with the real `MFCreateVirtualCamera` lifecycle (Win11
+  path; Win10 not-available branch returns code 1) and the managed P/Invoke against
+  it (`NativeVirtualCamera.cs`) — a compile-checked boundary.
+- **`VCamMediaSource`** (`IMFMediaSourceEx`): NV12 media type, stream/presentation
+  descriptors, source/stream attributes, `Start`/`Stop`/`Pause`/`Shutdown`, event
+  queue and stream announcement (`MENewStream`/`MEUpdatedStream`/`MESourceStarted`).
+- **`VCamStream`** (`IMFMediaStream`): `RequestSample` builds an `IMFSample` from
+  `FrameSource` with strictly-increasing timestamps and correct durations.
+- **Class factory + registration** (`dllmain.cpp`): `DllGetClassObject`,
+  `DllCanUnloadNow`, and real `DllRegisterServer`/`DllUnregisterServer` writing/removing
+  `HKCR\CLSID\{…}\InprocServer32`.
+- **`FrameSource`/`FrameQueue`**: thread-safe drop-oldest ring + animated C++ standby
+  frame (never stalls, never freezes on the last frame).
 
-### What requires the SDK to finish/verify
+### What still requires the SDK/hardware
 
-- The COM **`VCamMediaSource`/`VCamStream`** classes that turn queued NV12 into
-  `IMFSample`s, and the concrete registry writes in `DllRegisterServer`. These need
-  `mfsensorgroup.h` from the Windows 11 SDK to compile and a Windows box to register
-  and test against Zoom/Teams/OBS. Steps are in docs/WINDOWS_VIRTUAL_CAMERA.md.
+- **Compilation**: needs the Windows 11 SDK headers (`mfvirtualcamera.h`,
+  `mfsensorgroup.lib`) and MSVC — not present in this repo's authoring environment,
+  so the DLL has not been compiled here. Build with `scripts\build-native.ps1`.
+- **Runtime verification** against Zoom/Teams/OBS on a Windows 11 box, and the
+  optional **Windows 10 DirectShow** fallback filter (documented, not yet coded).

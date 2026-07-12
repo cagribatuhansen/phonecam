@@ -1,0 +1,11 @@
+LIBRARY PhoneCamVCam
+EXPORTS
+    ; Standard COM in-proc server exports (used by regsvr32 and the Frame Server)
+    DllGetClassObject       PRIVATE
+    DllCanUnloadNow         PRIVATE
+    DllRegisterServer       PRIVATE
+    DllUnregisterServer     PRIVATE
+    ; C ABI consumed by PhoneCam.VirtualCamera via P/Invoke
+    PhoneCam_VCam_Start
+    PhoneCam_VCam_SubmitFrame
+    PhoneCam_VCam_Stop

@@ -1,35 +1,105 @@
-// COM self-registration entry points for the PhoneCam virtual camera media source.
-// DllRegisterServer/UnregisterServer write the CLSID under HKLM\SOFTWARE\Classes\CLSID
-// (mirrored by scripts/install-virtual-camera.ps1 / uninstall-virtual-camera.ps1).
+// COM module entry points and class factory for the PhoneCam virtual camera media
+// source. Registers CLSID_PhoneCamMediaSource as an in-proc COM server so
+// MFCreateVirtualCamera and the Windows Frame Server can instantiate it.
 //
-// The full media source COM class (VCamMediaSource : IMFMediaSource + IMFMediaStream
-// producing NV12 IMFSamples from FrameQueue) is registered here. This requires the
-// Windows 11 SDK to build; see docs/WINDOWS_VIRTUAL_CAMERA.md.
+// Requires the Windows 11 SDK to compile (Media Foundation + mfvirtualcamera.h).
 
-#include <windows.h>
+#include "Common.h"
+#include "VCamMediaSource.h"
+#include <new>
+#include <string>
 
-extern "C" BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID) {
-    if (reason == DLL_PROCESS_ATTACH) {
-        // No heavy init here; MFStartup happens in PhoneCam_VCam_Start.
+std::atomic<long> g_moduleRefCount{0};
+static HMODULE g_module = nullptr;
+
+// ---- Class factory ---------------------------------------------------------
+
+class VCamClassFactory : public RuntimeClass<
+    RuntimeClassFlags<ClassicCom>, IClassFactory>
+{
+public:
+    IFACEMETHODIMP CreateInstance(IUnknown* outer, REFIID riid, void** ppv) override
+    {
+        RETURN_HR_IF_NULL(ppv, E_POINTER);
+        *ppv = nullptr;
+        if (outer != nullptr) return CLASS_E_NOAGGREGATION;
+
+        ComPtr<VCamMediaSource> source;
+        RETURN_IF_FAILED(Microsoft::WRL::MakeAndInitialize<VCamMediaSource>(&source));
+        return source.CopyTo(riid, ppv);
+    }
+
+    IFACEMETHODIMP LockServer(BOOL lock) override
+    {
+        if (lock) DllAddRef(); else DllRelease();
+        return S_OK;
+    }
+};
+
+// ---- DLL exports -----------------------------------------------------------
+
+extern "C" BOOL WINAPI DllMain(HINSTANCE inst, DWORD reason, LPVOID)
+{
+    if (reason == DLL_PROCESS_ATTACH)
+    {
+        g_module = inst;
+        DisableThreadLibraryCalls(inst);
     }
     return TRUE;
 }
 
-// Standard COM registration exports. Implemented against the class factory for the
-// PhoneCamVCam media source CLSID {7C3B6A20-4F1E-4B9C-9E2A-8D1F0C2B5A11}.
-extern "C" HRESULT __stdcall DllRegisterServer() {
-    // Register the CLSID -> InprocServer32 (this DLL) mapping and the friendly name
-    // so MFCreateVirtualCamera and the Frame Server can locate the source.
-    return S_OK; // see WINDOWS_VIRTUAL_CAMERA.md for the concrete key writes
+extern "C" HRESULT __stdcall DllGetClassObject(REFCLSID clsid, REFIID riid, void** ppv)
+{
+    RETURN_HR_IF_NULL(ppv, E_POINTER);
+    *ppv = nullptr;
+    if (clsid != CLSID_PhoneCamMediaSource) return CLASS_E_CLASSNOTAVAILABLE;
+
+    ComPtr<VCamClassFactory> factory = Microsoft::WRL::Make<VCamClassFactory>();
+    RETURN_HR_IF_NULL(factory, E_OUTOFMEMORY);
+    return factory.CopyTo(riid, ppv);
 }
 
-extern "C" HRESULT __stdcall DllUnregisterServer() {
-    return S_OK; // removes the CLSID keys; uninstall script also cleans up defensively
+extern "C" HRESULT __stdcall DllCanUnloadNow()
+{
+    return (g_moduleRefCount.load() == 0) ? S_OK : S_FALSE;
 }
 
-extern "C" HRESULT __stdcall DllGetClassObject(REFCLSID, REFIID, LPVOID*) {
-    // Returns the class factory for VCamMediaSource.
-    return CLASS_E_CLASSNOTAVAILABLE;
+static HRESULT WriteKey(HKEY root, const std::wstring& subkey, const wchar_t* name, const std::wstring& value)
+{
+    HKEY key = nullptr;
+    LONG rc = RegCreateKeyExW(root, subkey.c_str(), 0, nullptr, 0, KEY_WRITE, nullptr, &key, nullptr);
+    if (rc != ERROR_SUCCESS) return HRESULT_FROM_WIN32(rc);
+    rc = RegSetValueExW(key, name, 0, REG_SZ,
+        reinterpret_cast<const BYTE*>(value.c_str()),
+        static_cast<DWORD>((value.size() + 1) * sizeof(wchar_t)));
+    RegCloseKey(key);
+    return HRESULT_FROM_WIN32(rc);
 }
 
-extern "C" HRESULT __stdcall DllCanUnloadNow() { return S_OK; }
+extern "C" HRESULT __stdcall DllRegisterServer()
+{
+    wchar_t modulePath[MAX_PATH]{};
+    if (GetModuleFileNameW(g_module, modulePath, MAX_PATH) == 0)
+        return HRESULT_FROM_WIN32(GetLastError());
+
+    wchar_t clsidStr[64]{};
+    if (StringFromGUID2(CLSID_PhoneCamMediaSource, clsidStr, ARRAYSIZE(clsidStr)) == 0)
+        return E_FAIL;
+
+    std::wstring base = std::wstring(L"CLSID\\") + clsidStr;
+    RETURN_IF_FAILED(WriteKey(HKEY_CLASSES_ROOT, base, nullptr, kPhoneCamFriendlyName));
+    std::wstring inproc = base + L"\\InprocServer32";
+    RETURN_IF_FAILED(WriteKey(HKEY_CLASSES_ROOT, inproc, nullptr, modulePath));
+    RETURN_IF_FAILED(WriteKey(HKEY_CLASSES_ROOT, inproc, L"ThreadingModel", L"Both"));
+    return S_OK;
+}
+
+extern "C" HRESULT __stdcall DllUnregisterServer()
+{
+    wchar_t clsidStr[64]{};
+    if (StringFromGUID2(CLSID_PhoneCamMediaSource, clsidStr, ARRAYSIZE(clsidStr)) == 0)
+        return E_FAIL;
+    std::wstring base = std::wstring(L"CLSID\\") + clsidStr;
+    RegDeleteTreeW(HKEY_CLASSES_ROOT, base.c_str());
+    return S_OK;
+}

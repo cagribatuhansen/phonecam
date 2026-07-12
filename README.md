@@ -31,7 +31,7 @@ CMake, a modern JDK, or the native WebRTC toolchain. What that means:
 | `PhoneCam.Host` — runnable headless host (PIN, QR, discovery, pairing) | **Complete, runs** | ✅ yes |
 | `PhoneCam.Tests` — 44 unit + integration tests | **Green** | ✅ yes |
 | `PhoneCam.WebRTC` — libwebrtc receive/decode (native) | **Source + interface, native build required** | ⚠️ needs toolchain |
-| `PhoneCam.VirtualCamera` — Media Foundation virtual camera (native) | **Source + docs, native build required** | ⚠️ needs toolchain |
+| `PhoneCam.VirtualCamera` — Media Foundation virtual camera | **Managed layer tested; native COM source fully written** | ⚠️ native needs toolchain |
 | `PhoneCam.Desktop` — WPF UI | **Design + view models specified** | ⚠️ needs `dotnet -r win-x64` |
 | `apps/mobile` — Flutter + native channels | **Structure + shared Dart protocol** | ⚠️ needs Flutter/Android SDK |
 | `apps/mobile/ios` — Swift/AVFoundation | **Source + Info.plist**, build on macOS | ⚠️ needs macOS + Xcode |

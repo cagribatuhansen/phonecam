@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  MSBuild project for the PhoneCam virtual camera DLL, for machines that have
+  Visual Studio 2022 Build Tools + Windows 11 SDK but not CMake. Build with:
+    msbuild native\windows-media\PhoneCamVCam.vcxproj /p:Configuration=Release /p:Platform=x64
+  Output: native\windows-media\x64\Release\PhoneCamVCam.dll
+-->
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Release|x64">
+      <Configuration>Release</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{B2D5E7A1-3C44-4F88-9A21-7E6C0D9B2F10}</ProjectGuid>
+    <RootNamespace>PhoneCamVCam</RootNamespace>
+    <WindowsTargetPlatformVersion>10.0</WindowsTargetPlatformVersion>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>v143</PlatformToolset>
+    <CharacterSet>Unicode</CharacterSet>
+    <UseDebugLibraries>false</UseDebugLibraries>
+    <WholeProgramOptimization>true</WholeProgramOptimization>
+  </PropertyGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+
+  <ItemDefinitionGroup>
+    <ClCompile>
+      <LanguageStandard>stdcpp20</LanguageStandard>
+      <PreprocessorDefinitions>UNICODE;_UNICODE;NDEBUG;%(PreprocessorDefinitions)</PreprocessorDefinitions>
+      <AdditionalIncludeDirectories>src;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <Optimization>MaxSpeed</Optimization>
+    </ClCompile>
+    <Link>
+      <SubSystem>Windows</SubSystem>
+      <ModuleDefinitionFile>src\PhoneCamVCam.def</ModuleDefinitionFile>
+      <AdditionalDependencies>mfplat.lib;mf.lib;mfuuid.lib;mfsensorgroup.lib;ole32.lib;oleaut32.lib;ksuser.lib;runtimeobject.lib;%(AdditionalDependencies)</AdditionalDependencies>
+    </Link>
+  </ItemDefinitionGroup>
+
+  <ItemGroup>
+    <ClCompile Include="src\dllmain.cpp" />
+    <ClCompile Include="src\VCamApi.cpp" />
+    <ClCompile Include="src\VCamMediaSource.cpp" />
+    <ClCompile Include="src\VCamStream.cpp" />
+    <ClCompile Include="src\FrameSource.cpp" />
+    <ClCompile Include="src\FrameQueue.cpp" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="src\Common.h" />
+    <ClInclude Include="src\VCamMediaSource.h" />
+    <ClInclude Include="src\VCamStream.h" />
+    <ClInclude Include="src\FrameSource.h" />
+    <ClInclude Include="src\FrameQueue.h" />
+    <ClInclude Include="src\VCamApi.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="src\PhoneCamVCam.def" />
+  </ItemGroup>
+
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>
