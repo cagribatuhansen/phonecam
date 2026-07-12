@@ -47,6 +47,10 @@ native/**/build/
 Thumbs.db
 .DS_Store
 
+# Installer build artifacts
+installer/publish/
+installer/out/
+
 # Secrets / local
 *.local.json
 paired-devices.dat

@@ -23,14 +23,28 @@ manual `install-virtual-camera.ps1` step, which needs admin).
 - Removes the service if one was installed.
 - Prompts to **keep or delete** user settings and paired-device store.
 
-## Build (on a machine with WiX v4)
+## Build (WiX v4+, tested with WiX 7)
+
+The MSI packages the published host, so **publish first, then build the MSI**:
 
 ```powershell
 dotnet tool install --global wix
+
+# 1) Publish the self-contained host into installer\publish
+dotnet publish apps\windows\PhoneCam.Host -c Release -r win-x64 `
+  --self-contained true -p:PublishSingleFile=true -o installer\publish
+
+# 2) Build the MSI (verified: produces installer\out\PhoneCam.msi)
 wix build installer\PhoneCam.wxs -o installer\out\PhoneCam.msi
-# Portable:
-dotnet publish apps\windows\PhoneCam.Desktop -c Release -r win-x64 --self-contained
 ```
+
+This base authoring builds with **no extra WiX extensions**. The production bundle
+adds firewall/urlacl/virtual-camera steps via the `WixToolset.Util` and
+`WixToolset.Firewall` extensions (`wix extension add ...`); until then those steps are
+handled by `scripts\setup-windows.ps1` and `scripts\install-virtual-camera.ps1`.
+
+Portable alternative (no MSI): ship the `installer\publish` folder as a ZIP; the user
+runs `PhoneCam.Host.exe` directly and the two scripts for firewall + virtual camera.
 
 ## Signing (production) — stated plainly, not hidden
 
