@@ -28,11 +28,12 @@ CMake, a modern JDK, or the native WebRTC toolchain. What that means:
 | `PhoneCam.Core` — protocol, state machine, quality, pairing, crypto, storage | **Complete, tested** | ✅ yes |
 | `PhoneCam.Signaling` — WebSocket server, session coordinator | **Complete, tested** | ✅ yes |
 | `PhoneCam.Discovery` — UDP discovery, NIC selection | **Complete, tested** | ✅ yes |
-| `PhoneCam.Host` — runnable headless host (PIN, QR, discovery, pairing) | **Complete, runs** | ✅ yes |
-| `PhoneCam.Tests` — 44 unit + integration tests | **Green** | ✅ yes |
-| `PhoneCam.WebRTC` — libwebrtc receive/decode (native) | **Source + interface, native build required** | ⚠️ needs toolchain |
+| `PhoneCam.Host` — runnable full backend (signaling+WebRTC+pipeline+vcam) | **Complete, runs end-to-end** | ✅ yes |
+| `PhoneCam.Tests` — 70 unit + integration tests | **Green** | ✅ yes |
+| `PhoneCam.WebRTC` — managed WebRTC receiver (SIPSorcery + VP8) | **Built & tested (VP8 decode + offer/answer loopback)** | ✅ yes |
 | `PhoneCam.VirtualCamera` + `native/windows-media` — Media Foundation virtual camera | **BUILT & VERIFIED: appears in the Windows camera list on Win 11** | ✅ builds with MSVC+Win11 SDK |
-| `PhoneCam.Desktop` — WPF UI | **Design + view models specified** | ⚠️ needs `dotnet -r win-x64` |
+| `PhoneCam.Desktop` — WPF dark-theme UI + live preview | **Built & runs; activates the virtual camera** | ✅ yes |
+| `installer/PhoneCam.wxs` — MSI (installs app + registers vcam) | **Builds (verified: 24 MB MSI)** | ✅ yes |
 | `apps/mobile` — Flutter + native channels | **Structure + shared Dart protocol** | ⚠️ needs Flutter/Android SDK |
 | `apps/mobile/ios` — Swift/AVFoundation | **Source + Info.plist**, build on macOS | ⚠️ needs macOS + Xcode |
 

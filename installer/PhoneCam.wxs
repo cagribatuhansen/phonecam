@@ -31,6 +31,22 @@
                 Source="$(sys.SOURCEFILEDIR)publish\PhoneCam.Host.exe"
                 KeyPath="yes" />
         </Component>
+
+        <!-- Native Media Foundation virtual camera + its COM registration. Program
+             Files is service-readable so the Windows Frame Server can load it. -->
+        <Component Id="VCamDll" Bitness="always64" Guid="C2A7F5E3-9B41-4D6A-8E12-3F7B6A0C9D22">
+          <File Id="PhoneCamVCamDll"
+                Source="$(sys.SOURCEFILEDIR)publish\PhoneCamVCam.dll"
+                KeyPath="yes" />
+          <!-- Equivalent of DllRegisterServer: register the IMFActivate COM class. -->
+          <RegistryKey Root="HKCR" Key="CLSID\{7C3B6A20-4F1E-4B9C-9E2A-8D1F0C2B5A11}">
+            <RegistryValue Type="string" Value="PhoneCam Virtual Camera" />
+          </RegistryKey>
+          <RegistryKey Root="HKCR" Key="CLSID\{7C3B6A20-4F1E-4B9C-9E2A-8D1F0C2B5A11}\InprocServer32">
+            <RegistryValue Type="string" Value="[INSTALLFOLDER]PhoneCamVCam.dll" />
+            <RegistryValue Name="ThreadingModel" Type="string" Value="Both" />
+          </RegistryKey>
+        </Component>
       </Directory>
     </StandardDirectory>
 
@@ -51,6 +67,7 @@
 
     <Feature Id="Main" Title="PhoneCam" Level="1">
       <ComponentRef Id="HostExe" />
+      <ComponentRef Id="VCamDll" />
       <ComponentRef Id="AppShortcut" />
     </Feature>
   </Package>

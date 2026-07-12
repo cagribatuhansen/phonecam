@@ -28,6 +28,16 @@ dotnet test apps\windows\PhoneCam.sln
 - WebSocket signaling end-to-end: full pairing handshake over a real `ClientWebSocket`,
   unauthorized-offer rejection, malformed-message resilience (server stays up),
   heartbeat echo, authorized offer reaching the WebRTC layer
+- WebRTC receiver (managed): VP8 encode/decode roundtrip, offer -> answer generation
+- Frame pipeline: I420 -> NV12 conversion, decoded frame submitted as NV12, standby
+  frames pushed when idle
+
+**Manual verifications performed in this repo (Windows 11)**
+- `PhoneCamVCam.dll` compiled (MSVC + Win11 SDK), registered, and "PhoneCam Virtual
+  Camera" confirmed present in the Windows camera list via `Windows.Devices.Enumeration`
+- `PhoneCam.Host` and `PhoneCam.Desktop` each activate the virtual camera while running
+  (verified from a separate enumerator process)
+- `wix build` produces `PhoneCam.msi`
 
 ## Manual acceptance (needs full toolchain + real devices)
 

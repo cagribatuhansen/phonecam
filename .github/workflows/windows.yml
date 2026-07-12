@@ -32,3 +32,26 @@ jobs:
         with:
           name: test-results
           path: "**/results.trx"
+
+  native-virtual-camera:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Add MSBuild to PATH
+        uses: microsoft/setup-msbuild@v2
+
+      - name: Build native virtual camera (MSVC + Windows SDK)
+        shell: pwsh
+        run: |
+          # windows-latest ships VS 2022 with the C++ workload and Windows 11 SDK.
+          msbuild native/windows-media/PhoneCamVCam.vcxproj `
+            /p:Configuration=Release /p:Platform=x64 /nologo `
+            /p:WindowsTargetPlatformVersion=10.0.22621.0
+          if (-not (Test-Path native/windows-media/x64/Release/PhoneCamVCam.dll)) { exit 1 }
+
+      - name: Upload PhoneCamVCam.dll
+        uses: actions/upload-artifact@v4
+        with:
+          name: PhoneCamVCam-dll
+          path: native/windows-media/x64/Release/PhoneCamVCam.dll
