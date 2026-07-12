@@ -1,0 +1,107 @@
+<Window x:Class="PhoneCam.Desktop.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PhoneCam" Height="720" Width="1180"
+        Background="{StaticResource Bg}" WindowStartupLocation="CenterScreen">
+    <Grid Margin="8">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Top bar -->
+        <Border Grid.Row="0" Style="{StaticResource Card}">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="&#128241;" FontSize="20" Margin="0,0,8,0"/>
+                    <TextBlock Text="PhoneCam" FontSize="18" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                    <TextBlock Text="Network:" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock x:Name="NetStatus" Text="starting..." VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <TextBlock Text="Virtual camera:" Style="{StaticResource Dim}" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                    <TextBlock x:Name="VcamStatus" Text="unknown" VerticalAlignment="Center" Margin="0,0,16,0"/>
+                    <Button Content="Settings" Click="OnSettings"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- Middle: left / center / right -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="250"/>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="260"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- Left: devices -->
+            <Border Grid.Column="0" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="DEVICES" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <TextBlock Text="Pairing PIN" Style="{StaticResource Dim}"/>
+                    <TextBlock x:Name="PinText" Text="------" FontSize="26" FontWeight="Bold"
+                               Foreground="{StaticResource Accent}"/>
+                    <TextBlock x:Name="PinHint" Style="{StaticResource Dim}" Margin="0,0,0,10"/>
+                    <TextBlock Text="Paired devices" Style="{StaticResource Dim}"/>
+                    <ListBox x:Name="PairedList" Background="{StaticResource PanelAlt}" Foreground="{StaticResource Text}"
+                             BorderBrush="{StaticResource Border}" Height="150" Margin="0,4"/>
+                    <Button Content="New PIN" Click="OnNewPin" HorizontalAlignment="Stretch"/>
+                    <Button Content="Remove paired device" Click="OnRemovePaired" HorizontalAlignment="Stretch"/>
+                </StackPanel>
+            </Border>
+
+            <!-- Center: preview -->
+            <Border Grid.Column="1" Style="{StaticResource Card}">
+                <Grid>
+                    <Border Background="Black" CornerRadius="6">
+                        <Image x:Name="Preview" Stretch="Uniform"/>
+                    </Border>
+                    <TextBlock x:Name="PreviewHint" Text="Waiting for phone to connect..."
+                               HorizontalAlignment="Center" VerticalAlignment="Center"
+                               Foreground="{StaticResource TextDim}" FontSize="16"/>
+                </Grid>
+            </Border>
+
+            <!-- Right: stats & controls -->
+            <Border Grid.Column="2" Style="{StaticResource Card}">
+                <StackPanel>
+                    <TextBlock Text="STREAM" FontWeight="SemiBold" Margin="0,0,0,6"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        <TextBlock Grid.Row="0" Text="State" Style="{StaticResource Dim}"/>
+                        <TextBlock Grid.Row="0" Grid.Column="1" x:Name="StState" Text="Idle"/>
+                        <TextBlock Grid.Row="1" Text="Resolution" Style="{StaticResource Dim}"/>
+                        <TextBlock Grid.Row="1" Grid.Column="1" x:Name="StRes" Text="-"/>
+                        <TextBlock Grid.Row="2" Text="Decode FPS" Style="{StaticResource Dim}"/>
+                        <TextBlock Grid.Row="2" Grid.Column="1" x:Name="StFps" Text="-"/>
+                        <TextBlock Grid.Row="3" Text="Bitrate" Style="{StaticResource Dim}"/>
+                        <TextBlock Grid.Row="3" Grid.Column="1" x:Name="StBitrate" Text="-"/>
+                        <TextBlock Grid.Row="4" Text="Latency (RTT)" Style="{StaticResource Dim}"/>
+                        <TextBlock Grid.Row="4" Grid.Column="1" x:Name="StRtt" Text="-"/>
+                        <TextBlock Grid.Row="5" Text="Codec" Style="{StaticResource Dim}"/>
+                        <TextBlock Grid.Row="5" Grid.Column="1" x:Name="StCodec" Text="VP8"/>
+                        <TextBlock Grid.Row="6" Text="Vcam output FPS" Style="{StaticResource Dim}"/>
+                        <TextBlock Grid.Row="6" Grid.Column="1" x:Name="StVcamFps" Text="-"/>
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Grid>
+
+        <!-- Bottom bar -->
+        <Border Grid.Row="2" Style="{StaticResource Card}">
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <Button x:Name="VcamToggle" Content="Disable virtual camera" Click="OnToggleVcam"/>
+                <Button Content="Open logs" Click="OnOpenLogs"/>
+                <Button Content="Diagnostic report" Click="OnDiagnostics"/>
+                <TextBlock x:Name="BottomStatus" Text="Ready" Style="{StaticResource Dim}"
+                           VerticalAlignment="Center" Margin="16,0,0,0"/>
+            </StackPanel>
+        </Border>
+    </Grid>
+</Window>

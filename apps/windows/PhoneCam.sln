@@ -17,6 +17,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.WebRTC", "PhoneCam
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.VirtualCamera", "PhoneCam.VirtualCamera\PhoneCam.VirtualCamera.csproj", "{0F43F0C2-8A13-4121-9D0B-01134D4C096C}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.Desktop", "PhoneCam.Desktop\PhoneCam.Desktop.csproj", "{EB19FC29-08FB-478A-BBD3-E40DDC0419C5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -54,5 +56,9 @@ Global
 		{0F43F0C2-8A13-4121-9D0B-01134D4C096C}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{0F43F0C2-8A13-4121-9D0B-01134D4C096C}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{0F43F0C2-8A13-4121-9D0B-01134D4C096C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EB19FC29-08FB-478A-BBD3-E40DDC0419C5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EB19FC29-08FB-478A-BBD3-E40DDC0419C5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EB19FC29-08FB-478A-BBD3-E40DDC0419C5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EB19FC29-08FB-478A-BBD3-E40DDC0419C5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal

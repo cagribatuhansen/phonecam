@@ -1,0 +1,19 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <ItemGroup>
+    <ProjectReference Include="..\PhoneCam.Core\PhoneCam.Core.csproj" />
+    <ProjectReference Include="..\PhoneCam.Signaling\PhoneCam.Signaling.csproj" />
+    <ProjectReference Include="..\PhoneCam.Discovery\PhoneCam.Discovery.csproj" />
+    <ProjectReference Include="..\PhoneCam.WebRTC\PhoneCam.WebRTC.csproj" />
+    <ProjectReference Include="..\PhoneCam.VirtualCamera\PhoneCam.VirtualCamera.csproj" />
+  </ItemGroup>
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+</Project>
