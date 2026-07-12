@@ -2,12 +2,20 @@ using PhoneCam.Core.Protocol;
 
 namespace PhoneCam.WebRTC;
 
-/// <summary>A decoded frame surfaced by the receiver (NV12, in native/pooled memory).</summary>
+/// <summary>Pixel layout of a decoded frame delivered by the receiver.</summary>
+public enum DecodedPixelFormat { I420, Bgr24, Rgba32 }
+
+/// <summary>
+/// A decoded video frame surfaced by the receiver as a managed buffer. The frame
+/// pipeline converts it to NV12 for the virtual camera. Do not retain the buffer
+/// past the event handler; copy if needed.
+/// </summary>
 public sealed class DecodedVideoFrame
 {
-    public required IntPtr Nv12Ptr { get; init; }
+    public required byte[] Data { get; init; }
     public required int Width { get; init; }
     public required int Height { get; init; }
+    public DecodedPixelFormat Format { get; init; } = DecodedPixelFormat.I420;
     public long TimestampTicks100Ns { get; init; }
     public int RotationDegrees { get; init; }
 }

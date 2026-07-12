@@ -54,6 +54,34 @@ public static class Nv12
     }
 
     /// <summary>
+    /// Converts a planar I420 (YUV420p: full Y, then U, then V planes) buffer to
+    /// NV12 (Y plane, then interleaved UV). Pure repacking, no color math. This is
+    /// the format the WebRTC VP8 decoder produces, fed to the virtual camera.
+    /// </summary>
+    public static byte[] FromI420(ReadOnlySpan<byte> i420, int width, int height)
+    {
+        EnsureEven(width, height);
+        int ySize = width * height;
+        int chromaSize = ySize / 4;               // each of U, V is (w/2 * h/2)
+        if (i420.Length < ySize + 2 * chromaSize)
+            throw new ArgumentException("I420 buffer too small.", nameof(i420));
+
+        var nv12 = new byte[BufferSize(width, height)];
+        // Y plane copies verbatim.
+        i420.Slice(0, ySize).CopyTo(nv12);
+
+        ReadOnlySpan<byte> u = i420.Slice(ySize, chromaSize);
+        ReadOnlySpan<byte> v = i420.Slice(ySize + chromaSize, chromaSize);
+        int uvStart = ySize;
+        for (int i = 0; i < chromaSize; i++)
+        {
+            nv12[uvStart + i * 2] = u[i];
+            nv12[uvStart + i * 2 + 1] = v[i];
+        }
+        return nv12;
+    }
+
+    /// <summary>
     /// Computes the letterbox destination rectangle to fit a source of size
     /// (sw,sh) inside a target (tw,th) preserving aspect ratio.
     /// </summary>

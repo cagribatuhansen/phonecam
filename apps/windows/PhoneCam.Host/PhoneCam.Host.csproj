@@ -4,6 +4,8 @@
     <ProjectReference Include="..\PhoneCam.Core\PhoneCam.Core.csproj" />
     <ProjectReference Include="..\PhoneCam.Signaling\PhoneCam.Signaling.csproj" />
     <ProjectReference Include="..\PhoneCam.Discovery\PhoneCam.Discovery.csproj" />
+    <ProjectReference Include="..\PhoneCam.WebRTC\PhoneCam.WebRTC.csproj" />
+    <ProjectReference Include="..\PhoneCam.VirtualCamera\PhoneCam.VirtualCamera.csproj" />
   </ItemGroup>
 
   <PropertyGroup>

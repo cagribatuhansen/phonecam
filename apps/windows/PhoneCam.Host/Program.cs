@@ -56,6 +56,44 @@ server.ClientConnected += (_, c) => Console.WriteLine($"[conn] client connected 
 server.ClientDisconnected += (_, c) => Console.WriteLine($"[conn] client disconnected ({c.RemoteKey})");
 server.TransportError += (_, ex) => Console.Error.WriteLine($"[transport] {ex.GetType().Name}: {ex.Message}");
 
+// --- Media backend: WebRTC receiver -> frame pipeline -> virtual camera ---------
+// The receiver answers the phone's offer and decodes VP8; the pipeline converts to
+// NV12 and feeds the native virtual camera (if built/registered on this machine).
+var receiver = new PhoneCam.WebRTC.SipSorceryWebRtcReceiver();
+
+PhoneCam.VirtualCamera.IVirtualCamera? vcam = null;
+PhoneCam.WebRTC.FramePipeline? pipeline = null;
+if (OperatingSystem.IsWindows() && PhoneCam.VirtualCamera.NativeVirtualCamera.IsAvailable)
+{
+    try
+    {
+        vcam = new PhoneCam.VirtualCamera.NativeVirtualCamera();
+        pipeline = new PhoneCam.WebRTC.FramePipeline(vcam, 1280, 720, 30);
+        receiver.FrameDecoded += pipeline.OnFrameDecoded;
+        Console.WriteLine("[vcam] PhoneCam Virtual Camera active (standby until phone streams).");
+    }
+    catch (Exception ex)
+    {
+        Console.Error.WriteLine($"[vcam] could not start virtual camera: {ex.Message}");
+    }
+}
+else
+{
+    Console.WriteLine("[vcam] native virtual camera not registered; run scripts/install-virtual-camera.ps1. Preview-only mode.");
+}
+
+// Bridge signaling <-> WebRTC.
+coordinator.WebRtcSignalReceived += async (_, e) =>
+{
+    try { await receiver.HandleRemoteSignalAsync(e.Message, CancellationToken.None); }
+    catch (Exception ex) { Console.Error.WriteLine($"[webrtc] {ex.Message}"); }
+};
+receiver.LocalSignal += async (_, msg) =>
+{
+    try { await server.BroadcastAsync(msg, CancellationToken.None); }
+    catch (Exception ex) { Console.Error.WriteLine($"[webrtc] send: {ex.Message}"); }
+};
+
 string hostId = Guid.NewGuid().ToString("N");
 await using var discovery = new UdpDiscoveryResponder(() => new DiscoveryBeacon
 {
@@ -95,6 +133,9 @@ try { await Task.Delay(Timeout.Infinite, quit.Token); }
 catch (OperationCanceledException) { }
 
 Console.WriteLine("\nShutting down...");
+pipeline?.Dispose();
+vcam?.Dispose();
+await receiver.DisposeAsync();
 await server.DisposeAsync();
 Console.WriteLine("Stopped cleanly.");
 return 0;

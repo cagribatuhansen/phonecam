@@ -1,13 +1,21 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
-
-  <ItemGroup>
-    <ProjectReference Include="..\PhoneCam.Core\PhoneCam.Core.csproj" />
-  </ItemGroup>
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
   </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\PhoneCam.Core\PhoneCam.Core.csproj" />
+    <ProjectReference Include="..\PhoneCam.VirtualCamera\PhoneCam.VirtualCamera.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Managed WebRTC (MIT) + VP8 decode (libvpx, BSD). See docs/ADR/0002.
+         Coherent modern set: Encoders 8.0.7 targets Abstractions 8.0.7 and current
+         SIPSorcery. -->
+    <PackageReference Include="SIPSorcery" Version="6.2.4" />
+    <PackageReference Include="SIPSorceryMedia.Abstractions" Version="8.0.7" />
+    <PackageReference Include="SIPSorceryMedia.Encoders" Version="8.0.7" />
+  </ItemGroup>
 
 </Project>
