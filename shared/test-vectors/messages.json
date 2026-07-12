@@ -1,0 +1,44 @@
+{
+  "description": "Canonical valid signaling messages. PhoneCam.Tests decodes each and asserts success, keeping mobile clients and the host in sync.",
+  "messages": [
+    {
+      "protocolVersion": 1,
+      "messageType": "pair_request",
+      "deviceId": "dev-1",
+      "timestamp": 1720000000000,
+      "nonce": 0,
+      "payload": { "deviceName": "Pixel 8", "platform": "android" }
+    },
+    {
+      "protocolVersion": 1,
+      "messageType": "offer",
+      "sessionId": "sess-1",
+      "deviceId": "dev-1",
+      "timestamp": 1720000001000,
+      "nonce": 1,
+      "payload": { "type": "offer", "sdp": "v=0\r\no=- 0 0 IN IP4 0.0.0.0\r\n" }
+    },
+    {
+      "protocolVersion": 1,
+      "messageType": "ice_candidate",
+      "sessionId": "sess-1",
+      "deviceId": "dev-1",
+      "timestamp": 1720000001100,
+      "nonce": 2,
+      "payload": { "candidate": "candidate:1 1 udp 2130706431 192.168.1.27 51000 typ host", "sdpMid": "0", "sdpMLineIndex": 0 }
+    },
+    {
+      "protocolVersion": 1,
+      "messageType": "stats",
+      "sessionId": "sess-1",
+      "deviceId": "dev-1",
+      "timestamp": 1720000002000,
+      "nonce": 3,
+      "payload": { "rttMs": 18.4, "jitterMs": 3.1, "packetLoss": 0.001, "bitrateKbps": 3200, "encodeFps": 30, "decodeFps": 30, "droppedFrames": 0, "batteryPercent": 82, "thermalState": "nominal" }
+    }
+  ],
+  "invalidMessages": [
+    { "why": "wrong version", "raw": { "protocolVersion": 2, "messageType": "heartbeat", "payload": {} } },
+    { "why": "unknown type", "raw": { "protocolVersion": 1, "messageType": "no_such_type", "payload": {} } }
+  ]
+}

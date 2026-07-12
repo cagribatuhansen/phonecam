@@ -1,0 +1,58 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.Core", "PhoneCam.Core\PhoneCam.Core.csproj", "{9B9CEA46-A093-4891-BFA8-DA64C8B5A754}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.Signaling", "PhoneCam.Signaling\PhoneCam.Signaling.csproj", "{2557F233-F670-4014-A25A-36E75F620455}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.Discovery", "PhoneCam.Discovery\PhoneCam.Discovery.csproj", "{56626798-1719-4F5F-8C30-C404B43A0B17}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.Tests", "PhoneCam.Tests\PhoneCam.Tests.csproj", "{7D638578-DCB8-4632-AC34-E09DB68ACB01}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.Host", "PhoneCam.Host\PhoneCam.Host.csproj", "{EE9C3E07-C13A-4FC3-B2D2-AD361CC8872E}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.WebRTC", "PhoneCam.WebRTC\PhoneCam.WebRTC.csproj", "{015DE283-6638-465B-B261-D148288C66BC}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoneCam.VirtualCamera", "PhoneCam.VirtualCamera\PhoneCam.VirtualCamera.csproj", "{0F43F0C2-8A13-4121-9D0B-01134D4C096C}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{9B9CEA46-A093-4891-BFA8-DA64C8B5A754}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{9B9CEA46-A093-4891-BFA8-DA64C8B5A754}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{9B9CEA46-A093-4891-BFA8-DA64C8B5A754}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{9B9CEA46-A093-4891-BFA8-DA64C8B5A754}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2557F233-F670-4014-A25A-36E75F620455}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2557F233-F670-4014-A25A-36E75F620455}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2557F233-F670-4014-A25A-36E75F620455}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2557F233-F670-4014-A25A-36E75F620455}.Release|Any CPU.Build.0 = Release|Any CPU
+		{56626798-1719-4F5F-8C30-C404B43A0B17}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{56626798-1719-4F5F-8C30-C404B43A0B17}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{56626798-1719-4F5F-8C30-C404B43A0B17}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{56626798-1719-4F5F-8C30-C404B43A0B17}.Release|Any CPU.Build.0 = Release|Any CPU
+		{7D638578-DCB8-4632-AC34-E09DB68ACB01}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{7D638578-DCB8-4632-AC34-E09DB68ACB01}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{7D638578-DCB8-4632-AC34-E09DB68ACB01}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{7D638578-DCB8-4632-AC34-E09DB68ACB01}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EE9C3E07-C13A-4FC3-B2D2-AD361CC8872E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EE9C3E07-C13A-4FC3-B2D2-AD361CC8872E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EE9C3E07-C13A-4FC3-B2D2-AD361CC8872E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EE9C3E07-C13A-4FC3-B2D2-AD361CC8872E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{015DE283-6638-465B-B261-D148288C66BC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{015DE283-6638-465B-B261-D148288C66BC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{015DE283-6638-465B-B261-D148288C66BC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{015DE283-6638-465B-B261-D148288C66BC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{0F43F0C2-8A13-4121-9D0B-01134D4C096C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{0F43F0C2-8A13-4121-9D0B-01134D4C096C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{0F43F0C2-8A13-4121-9D0B-01134D4C096C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{0F43F0C2-8A13-4121-9D0B-01134D4C096C}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

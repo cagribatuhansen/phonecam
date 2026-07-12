@@ -1,0 +1,12 @@
+{
+  "description": "Deterministic HMAC-SHA256(pin, challenge) proof vectors. base64url, no padding. Mobile clients MUST reproduce these exactly.",
+  "algorithm": "HMAC-SHA256(key=utf8(pin), message=utf8(challenge)) -> base64url(no-pad)",
+  "vectors": [
+    {
+      "pin": "123456",
+      "challenge": "abc",
+      "proof": "9s7W9Ig__AmBprmUWBn2gBArQwl62O96Dfm94G-z0uQ"
+    }
+  ],
+  "note": "This proof is authoritative. PhoneCam.Tests/Conformance/TestVectorTests.cs (C#) and apps/mobile/test/pairing_test.dart (Dart) both assert their implementation reproduces exactly this value, so the host and mobile clients can never silently diverge."
+}

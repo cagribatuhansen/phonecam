@@ -1,0 +1,27 @@
+name: phonecam
+description: PhoneCam mobile client — stream this phone's camera to a Windows PC over the LAN.
+publish_to: "none"
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.3.0 <4.0.0"
+  flutter: ">=3.19.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_webrtc: ^0.11.7      # BSD/MIT — wraps libwebrtc + HW H.264/VP8 encoders
+  web_socket_channel: ^3.0.1   # signaling transport
+  crypto: ^3.0.3               # HMAC-SHA256 pairing proof
+  qr_code_scanner: ^1.0.1      # QR pairing (scan PC screen)
+  wakelock_plus: ^1.2.5        # keep screen awake while streaming
+  shared_preferences: ^2.2.3   # non-secret settings
+  flutter_secure_storage: ^9.2.2  # device token (Keychain / EncryptedSharedPreferences)
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^4.0.0
+
+flutter:
+  uses-material-design: true

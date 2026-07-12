@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonecam.local/schemas/signaling-envelope.schema.json",
+  "title": "SignalingMessage",
+  "description": "Versioned envelope for every PhoneCam signaling message.",
+  "type": "object",
+  "required": ["protocolVersion", "messageType", "payload"],
+  "additionalProperties": false,
+  "properties": {
+    "protocolVersion": { "type": "integer", "const": 1 },
+    "messageType": {
+      "type": "string",
+      "enum": [
+        "discovery", "pair_request", "pair_challenge", "pair_confirm",
+        "pair_success", "session_start", "offer", "answer", "ice_candidate",
+        "stream_config", "stream_status", "heartbeat", "stats", "error",
+        "disconnect", "reconnect_request"
+      ]
+    },
+    "sessionId": { "type": ["string", "null"], "maxLength": 128 },
+    "deviceId": { "type": ["string", "null"], "maxLength": 128 },
+    "timestamp": { "type": "integer", "minimum": 0 },
+    "nonce": { "type": "integer", "minimum": 0 },
+    "payload": { "type": "object" }
+  }
+}

@@ -1,0 +1,111 @@
+# Windows Virtual Camera
+
+This is the most critical and most platform-constrained component. The goal:
+after install, **"PhoneCam Virtual Camera"** appears in the Windows camera list and
+is selectable in Zoom, Teams, Discord, Chrome/Edge, OBS, Camera app, etc., showing
+the phone's live video.
+
+## API choice: user-mode Media Foundation (no kernel driver)
+
+### Windows 11 — `MFCreateVirtualCamera` (preferred)
+
+Windows 11 exposes the **Media Foundation virtual camera** API
+(`MFCreateVirtualCamera`, `MFVirtualCameraType_SoftwareCameraSource`). It is
+**user-mode**: no kernel driver, no driver signing (WHQL) required. The camera is
+backed by a COM **media source** that produces frames. The Windows **Frame Server**
+service surfaces it to all camera apps, and it supports **multiple simultaneous
+consumers** (Frame Server multiplexes).
+
+Key facts:
+- Registered/activated from a normal (elevated for install) user-mode process.
+- Requires the frame source to be a registered COM object; the app calls
+  `MFCreateVirtualCamera(...MFVirtualCameraLifetime_Session or _System...)`.
+- Output format: **NV12** (widely accepted by consumers), plus common resolutions.
+
+### Windows 10 22H2 — NOT available
+
+`MFCreateVirtualCamera` does **not** exist on Windows 10. There is **no supported
+user-mode MF virtual camera** there. The documented options, in order of preference:
+
+1. **DirectShow source filter** (COM, self-registered via `regsvr32`). This is what
+   older virtual cameras use. It is visible to DirectShow-based apps and many others,
+   but **some modern apps (parts of Teams/Chrome that use MediaFoundation-only capture)
+   may not enumerate a pure DShow device**. This is a real, documented limitation.
+2. A signed **kernel-mode/AVStream driver** — rejected: requires WHQL/EV signing,
+   heavy, and out of scope for a free OSS project.
+
+**We therefore target Windows 11 as primary** and ship the DirectShow filter as the
+Windows 10 path with the caveat above stated to the user.
+
+## Component layout
+
+```
+native/windows-media/
+  PhoneCamVCam/            # C++ COM DLL
+    dllmain.cpp            # DllRegisterServer/UnregisterServer, class factory
+    VCamMediaSource.*      # IMFMediaSource frame source (Win11)
+    VCamStream.*           # IMFMediaStream producing NV12 samples
+    FrameQueue.*           # lock-free-ish SPSC queue of pooled NV12 buffers
+    DShowSourceFilter.*    # Win10 DirectShow CSourceStream (FillBuffer)
+    StandbyFrame.*         # PhoneCam "waiting for phone" test/standby pattern
+  CMakeLists.txt
+apps/windows/PhoneCam.VirtualCamera/   # managed wrapper (P/Invoke) + lifecycle
+```
+
+The managed `PhoneCam.VirtualCamera` writes decoded NV12 frames (from
+`PhoneCam.WebRTC`) into a shared memory ring the native source drains, so the CLR
+never blocks the Frame Server thread.
+
+## Behavioural requirements (implemented in the native source)
+
+- Standby frame (PhoneCam logo / black) when no phone is connected — **never** freeze
+  the last frame forever.
+- Correct, monotonically increasing sample timestamps derived from the media clock.
+- Aspect-ratio preservation with **letterbox** or **crop** modes; rotation & mirror.
+- Fixed and variable FPS; 1280×720@30, 1920×1080@30, and 1080p@60 when the machine
+  can sustain it.
+- Survives phone disconnect without crashing the consuming app (keeps emitting standby).
+- NV12 output; color-space conversion done once (no redundant YUV→RGB→YUV).
+
+## Build (requires toolchain not present in this repo's build env)
+
+```powershell
+# Prereqs: Visual Studio 2022 (Desktop C++), Windows 11 SDK, CMake, Ninja
+cmake -S native\windows-media -B native\windows-media\build -G Ninja -DCMAKE_BUILD_TYPE=Release
+cmake --build native\windows-media\build --config Release
+# Produces native\windows-media\build\Release\PhoneCamVCam.dll
+```
+
+## Register / unregister
+
+```powershell
+# Elevated:
+.\scripts\install-virtual-camera.ps1      # regsvr32 + Win11/Win10 path selection
+.\scripts\uninstall-virtual-camera.ps1    # regsvr32 /u + CLSID registry cleanup
+```
+
+The installer (WiX) performs the same registration during setup and reverses it on
+uninstall (see INSTALLER.md).
+
+## Signing, SmartScreen, and admin — stated plainly
+
+1. **Development install**: `regsvr32` of a locally built, unsigned DLL works on your
+   own machine. No signing needed to test.
+2. **Test signing**: not required for a user-mode MF/COM DLL (that's a kernel-driver
+   concept). It only becomes relevant if you fall back to a kernel driver — which we
+   do not.
+3. **Production distribution**: the installer `.msi`/`.exe` and the DLL **should be
+   Authenticode code-signed** with an OV/EV certificate (~annual cost from a CA).
+   This is **not free**; without it users see SmartScreen warnings.
+4. **SmartScreen**: unsigned or low-reputation installers trigger "Windows protected
+   your PC". EV signing or accrued reputation clears it. We do not hide this.
+5. **Administrator**: needed only for **register/unregister** (writes HKLM CLSID) and
+   the firewall/urlacl step — not for day-to-day streaming.
+6. **Clean uninstall**: unregisters the COM/DShow object and removes the CLSID keys
+   under `HKLM\SOFTWARE\Classes\CLSID` (and WOW6432Node); see the uninstall script.
+
+## Why not copy OBS's virtual camera code
+
+OBS's virtual camera is **GPL-2.0**. Copying it would make the whole product GPL.
+PhoneCam instead uses the OS `MFCreateVirtualCamera` API directly (MIT-compatible),
+so the shipping product stays MIT. See THIRD_PARTY_NOTICES.md.

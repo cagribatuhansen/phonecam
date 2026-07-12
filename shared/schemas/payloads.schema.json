@@ -1,0 +1,92 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://phonecam.local/schemas/payloads.schema.json",
+  "title": "PhoneCam payloads",
+  "description": "Per-messageType payload shapes. Mirror of the C# types in PhoneCam.Core.Protocol.",
+  "$defs": {
+    "pair_request": {
+      "type": "object",
+      "properties": {
+        "deviceName": { "type": "string", "maxLength": 128 },
+        "platform": { "type": "string", "enum": ["android", "ios", "windows", "test"] },
+        "token": { "type": ["string", "null"] }
+      },
+      "required": ["deviceName", "platform"]
+    },
+    "pair_challenge": {
+      "type": "object",
+      "properties": {
+        "challenge": { "type": "string" },
+        "expiresAt": { "type": "integer" }
+      },
+      "required": ["challenge", "expiresAt"]
+    },
+    "pair_confirm": {
+      "type": "object",
+      "properties": { "proof": { "type": "string" } },
+      "required": ["proof"]
+    },
+    "pair_success": {
+      "type": "object",
+      "properties": {
+        "token": { "type": "string" },
+        "deviceId": { "type": "string" }
+      },
+      "required": ["token", "deviceId"]
+    },
+    "sdp": {
+      "type": "object",
+      "properties": {
+        "type": { "type": "string", "enum": ["offer", "answer"] },
+        "sdp": { "type": "string" }
+      },
+      "required": ["type", "sdp"]
+    },
+    "ice_candidate": {
+      "type": "object",
+      "properties": {
+        "candidate": { "type": "string" },
+        "sdpMid": { "type": ["string", "null"] },
+        "sdpMLineIndex": { "type": "integer" }
+      },
+      "required": ["candidate"]
+    },
+    "stream_config": {
+      "type": "object",
+      "properties": {
+        "profile": { "type": "string", "enum": ["low", "balanced", "high", "ultra"] },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "fps": { "type": "integer" },
+        "bitrateKbps": { "type": "integer" },
+        "codec": { "type": "string", "enum": ["H264", "VP8"] },
+        "camera": { "type": "string", "enum": ["front", "back"] },
+        "audioEnabled": { "type": "boolean" },
+        "mirror": { "type": "boolean" },
+        "rotationDegrees": { "type": "integer", "enum": [0, 90, 180, 270] }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "properties": {
+        "rttMs": { "type": "number" },
+        "jitterMs": { "type": "number" },
+        "packetLoss": { "type": "number" },
+        "bitrateKbps": { "type": "number" },
+        "encodeFps": { "type": "number" },
+        "decodeFps": { "type": "number" },
+        "droppedFrames": { "type": "integer" },
+        "batteryPercent": { "type": "integer" },
+        "thermalState": { "type": "string" }
+      }
+    },
+    "error": {
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "message": { "type": "string" }
+      },
+      "required": ["code", "message"]
+    }
+  }
+}
