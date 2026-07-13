@@ -90,9 +90,25 @@ coordinator.WebRtcSignalReceived += async (_, e) =>
 };
 receiver.LocalSignal += async (_, msg) =>
 {
-    try { await server.BroadcastAsync(msg, CancellationToken.None); }
+    try
+    {
+        if (msg.MessageType == PhoneCam.Core.Protocol.MessageType.Answer)
+        {
+            var sdp = msg.PayloadAs<PhoneCam.Core.Protocol.SdpPayload>()?.Sdp ?? "";
+            int cands = sdp.Split('\n').Count(l => l.Contains("typ host"));
+            Console.WriteLine($"[webrtc] sending ANSWER with {cands} host candidate(s)");
+        }
+        await server.BroadcastAsync(msg, CancellationToken.None);
+    }
     catch (Exception ex) { Console.Error.WriteLine($"[webrtc] send: {ex.Message}"); }
 };
+int decodedFrames = 0;
+receiver.FrameDecoded += (_, f) =>
+{
+    if (++decodedFrames % 30 == 0)
+        Console.WriteLine($"[webrtc] RECEIVED {decodedFrames} video frames from phone ({f.Width}x{f.Height}) -> virtual camera");
+};
+receiver.StatsUpdated += (_, _) => Console.WriteLine("[webrtc] peer connection CONNECTED (media flowing)");
 
 string hostId = Guid.NewGuid().ToString("N");
 await using var discovery = new UdpDiscoveryResponder(() => new DiscoveryBeacon

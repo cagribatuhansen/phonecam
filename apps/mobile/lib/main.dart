@@ -33,6 +33,11 @@ class _HomePageState extends State<HomePage> {
   final _deviceId = DateTime.now().microsecondsSinceEpoch.toString();
   final _preview = RTCVideoRenderer();
   final _pinController = TextEditingController();
+  // Manual host entry. On the Android emulator, UDP broadcast discovery cannot cross
+  // the AVD NAT, so the PC is reached at 10.0.2.2 (the emulator's alias for the host
+  // loopback). On a real LAN this is the PC's Wi-Fi IP shown in the desktop app.
+  final _hostController = TextEditingController(text: '10.0.2.2');
+  final _portController = TextEditingController(text: '43100');
 
   List<DiscoveredHost> _hosts = [];
   DiscoveredHost? _selected;
@@ -57,9 +62,21 @@ class _HomePageState extends State<HomePage> {
   }
 
   Future<void> _pairAndStream() async {
-    final host = _selected;
+    // Prefer a discovered host; otherwise use the manually typed IP/port.
+    var host = _selected;
+    if (host == null) {
+      final ip = _hostController.text.trim();
+      final port = int.tryParse(_portController.text.trim()) ?? 43100;
+      if (ip.isNotEmpty) {
+        host = DiscoveredHost('Manual PC', ip, port, '/ws', ip);
+      }
+    }
     final pin = _pinController.text.trim();
-    if (host == null || pin.length < 4) return;
+    if (host == null || pin.length < 4) {
+      setState(() => _status = 'Enter host IP and a 4+ digit PIN');
+      return;
+    }
+    _selected = host;
 
     final signaling = SignalingClient(onError: (e) => debugPrint('signaling: $e'));
     _signaling = signaling;
@@ -98,7 +115,11 @@ class _HomePageState extends State<HomePage> {
   Future<void> _startStreaming() async {
     setState(() => _status = 'Starting stream…');
     await WakelockPlus.enable();
-    final sender = WebRtcSender(signaling: _signaling!, deviceId: _deviceId);
+    final sender = WebRtcSender(
+      signaling: _signaling!,
+      deviceId: _deviceId,
+      mediaHostIp: _selected?.address, // route media to the same PC we signal
+    );
     _sender = sender;
     await sender.start(frontCamera: _frontCamera, width: 1280, height: 720, fps: 30, audio: false);
     _preview.srcObject = sender.localStream;
@@ -118,6 +139,8 @@ class _HomePageState extends State<HomePage> {
     _sender?.stop();
     _signaling?.dispose();
     _pinController.dispose();
+    _hostController.dispose();
+    _portController.dispose();
     super.dispose();
   }
 
@@ -133,7 +156,25 @@ class _HomePageState extends State<HomePage> {
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(_status, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          FilledButton.icon(onPressed: _discover, icon: const Icon(Icons.search), label: const Text('Find PC')),
+          FilledButton.icon(onPressed: _discover, icon: const Icon(Icons.search), label: const Text('Find PC (LAN)')),
+          const SizedBox(height: 8),
+          Row(children: [
+            Expanded(
+              flex: 3,
+              child: TextField(
+                controller: _hostController,
+                decoration: const InputDecoration(labelText: 'PC IP (emulator: 10.0.2.2)'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: TextField(
+                controller: _portController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(labelText: 'Port'),
+              ),
+            ),
+          ]),
           for (final h in _hosts)
             RadioListTile<DiscoveredHost>(
               value: h, groupValue: _selected,

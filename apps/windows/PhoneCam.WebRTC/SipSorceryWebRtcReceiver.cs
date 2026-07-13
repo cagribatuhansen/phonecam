@@ -105,8 +105,18 @@ public sealed class SipSorceryWebRtcReceiver : IWebRtcReceiver
 
                 var answer = pc.createAnswer(null);
                 await pc.setLocalDescription(answer).ConfigureAwait(false);
+
+                // Gather host candidates BEFORE sending the answer so they are embedded
+                // in the SDP. The phone runs non-trickle (it skips addIceCandidate to
+                // avoid a flutter_webrtc native crash on x86_64 emulators), so it can
+                // only connect using candidates carried in the answer SDP.
+                var sw = System.Diagnostics.Stopwatch.StartNew();
+                while (pc.iceGatheringState != RTCIceGatheringState.complete && sw.ElapsedMilliseconds < 2000)
+                    await Task.Delay(100, ct).ConfigureAwait(false);
+
+                string answerSdp = pc.localDescription?.sdp?.ToString() ?? answer.sdp;
                 LocalSignal?.Invoke(this, SignalingMessage.Create(MessageType.Answer,
-                    new SdpPayload { Type = "answer", Sdp = answer.sdp }));
+                    new SdpPayload { Type = "answer", Sdp = answerSdp }));
                 break;
             }
             case MessageType.IceCandidate:
