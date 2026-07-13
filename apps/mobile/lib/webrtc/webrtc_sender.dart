@@ -1,4 +1,4 @@
-import 'package:flutter_webrtc/flutter_webrtc.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart' hide MessageType;
 import '../protocol/signaling_message.dart';
 import '../signaling/signaling_client.dart';
 

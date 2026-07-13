@@ -3,7 +3,7 @@ package local.phonecam
 import android.content.Context
 import android.os.Build
 import android.os.PowerManager
-import android.hardware.BatteryManager
+import android.os.BatteryManager
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.flutter.plugin.common.MethodCall
 import io.flutter.plugin.common.MethodChannel
@@ -30,6 +30,8 @@ class CameraChannel(private val context: Context) : FlutterPlugin, MethodChannel
         when (call.method) {
             "thermalStatus" -> result.success(thermalStatus())
             "batteryLevel" -> result.success(batteryLevel())
+            "startForegroundService" -> { StreamingService.start(context); result.success(true) }
+            "stopForegroundService" -> { StreamingService.stop(context); result.success(true) }
             else -> result.notImplemented()
         }
     }

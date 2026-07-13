@@ -10,10 +10,11 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  flutter_webrtc: ^0.11.7      # BSD/MIT — wraps libwebrtc + HW H.264/VP8 encoders
+  flutter_webrtc: ^0.14.1      # BSD/MIT — wraps libwebrtc + HW H.264/VP8 encoders (v2 embedding)
   web_socket_channel: ^3.0.1   # signaling transport
   crypto: ^3.0.3               # HMAC-SHA256 pairing proof
-  qr_code_scanner: ^1.0.1      # QR pairing (scan PC screen)
+  # QR pairing scanner: add `mobile_scanner` when wiring the QR flow (AGP8-compatible;
+  # qr_code_scanner is abandoned and breaks on AGP 8). PIN pairing works today.
   wakelock_plus: ^1.2.5        # keep screen awake while streaming
   shared_preferences: ^2.2.3   # non-secret settings
   flutter_secure_storage: ^9.2.2  # device token (Keychain / EncryptedSharedPreferences)

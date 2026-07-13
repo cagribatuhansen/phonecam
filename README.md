@@ -34,7 +34,7 @@ CMake, a modern JDK, or the native WebRTC toolchain. What that means:
 | `PhoneCam.VirtualCamera` + `native/windows-media` — Media Foundation virtual camera | **BUILT & VERIFIED: appears in the Windows camera list on Win 11** | ✅ builds with MSVC+Win11 SDK |
 | `PhoneCam.Desktop` — WPF dark-theme UI + live preview | **Built & runs; activates the virtual camera** | ✅ yes |
 | `installer/PhoneCam.wxs` — MSI (installs app + registers vcam) | **Builds (verified: 24 MB MSI)** | ✅ yes |
-| `apps/mobile` — Flutter + native channels | **Structure + shared Dart protocol** | ⚠️ needs Flutter/Android SDK |
+| `apps/mobile` (Android) — Flutter + Kotlin channels | **BUILT & VERIFIED: app-debug.apk (local.phonecam)** | ✅ Flutter 3.44 + Android SDK |
 | `apps/mobile/ios` — Swift/AVFoundation | **Source + Info.plist**, build on macOS | ⚠️ needs macOS + Xcode |
 
 **Nothing is faked.** Where a component cannot be built in this environment, the
