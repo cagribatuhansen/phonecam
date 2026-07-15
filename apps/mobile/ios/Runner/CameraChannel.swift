@@ -1,6 +1,7 @@
 import Flutter
 import Foundation
 import AVFoundation
+import UIKit
 
 /// Native platform-channel surface for iOS-specific signals the adaptive-quality
 /// controller needs (thermal state, battery) and for observing AVCaptureSession

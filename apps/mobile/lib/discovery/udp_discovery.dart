@@ -11,7 +11,8 @@ class DiscoveredHost {
   final String wsPath;
   final String hostId;
 
-  DiscoveredHost(this.deviceName, this.address, this.signalingPort, this.wsPath, this.hostId);
+  DiscoveredHost(this.deviceName, this.address, this.signalingPort, this.wsPath,
+      this.hostId);
 }
 
 /// UDP broadcast discovery client, mirroring PhoneCam.Discovery.UdpDiscoveryClient.
@@ -20,11 +21,13 @@ class UdpDiscovery {
   final int port;
   UdpDiscovery({this.port = ProtocolConstants.defaultDiscoveryPort});
 
-  Future<List<DiscoveredHost>> discover({Duration timeout = const Duration(seconds: 2)}) async {
+  Future<List<DiscoveredHost>> discover(
+      {Duration timeout = const Duration(seconds: 2)}) async {
     final socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
     socket.broadcastEnabled = true;
 
-    final probe = utf8.encode(jsonEncode({'service': 'phonecam', 'query': 'who-is-there'}));
+    final probe = utf8
+        .encode(jsonEncode({'service': 'phonecam', 'query': 'who-is-there'}));
     socket.send(probe, InternetAddress('255.255.255.255'), port);
 
     final found = <String, DiscoveredHost>{};
@@ -40,7 +43,8 @@ class UdpDiscovery {
         final host = DiscoveredHost(
           (map['deviceName'] ?? '') as String,
           (map['address'] ?? dg.address.address) as String,
-          (map['signalingPort'] ?? ProtocolConstants.defaultSignalingPort) as int,
+          (map['signalingPort'] ?? ProtocolConstants.defaultSignalingPort)
+              as int,
           (map['wsPath'] ?? '/ws') as String,
           (map['hostId'] ?? dg.address.address) as String,
         );

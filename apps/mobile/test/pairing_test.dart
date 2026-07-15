@@ -23,7 +23,8 @@ void main() {
   });
 
   test('version mismatch is rejected', () {
-    const raw = '{"protocolVersion":999,"messageType":"heartbeat","payload":{}}';
+    const raw =
+        '{"protocolVersion":999,"messageType":"heartbeat","payload":{}}';
     expect(() => SignalingMessage.decode(raw), throwsFormatException);
   });
 }

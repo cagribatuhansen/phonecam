@@ -2,10 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' hide MessageType;
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'core/ice_configuration.dart';
+import 'core/platform_environment.dart';
 import 'discovery/udp_discovery.dart';
+import 'media/media_source.dart';
+import 'media/media_source_factory.dart';
+import 'media/simulator_test_media_source.dart';
 import 'pairing/pairing_crypto.dart';
 import 'protocol/signaling_message.dart';
 import 'signaling/signaling_client.dart';
+import 'ui/test_pattern_view.dart';
 import 'webrtc/webrtc_sender.dart';
 
 void main() => runApp(const PhoneCamApp());
@@ -43,8 +49,9 @@ class _HomePageState extends State<HomePage> {
   DiscoveredHost? _selected;
   SignalingClient? _signaling;
   WebRtcSender? _sender;
+  SimulatorTestMediaSource? _testSource;
   String _status = 'Idle';
-  bool _frontCamera = false;
+  final bool _frontCamera = false;
 
   @override
   void initState() {
@@ -78,9 +85,11 @@ class _HomePageState extends State<HomePage> {
     }
     _selected = host;
 
-    final signaling = SignalingClient(onError: (e) => debugPrint('signaling: $e'));
+    final signaling =
+        SignalingClient(onError: (e) => debugPrint('signaling: $e'));
     _signaling = signaling;
-    await signaling.connect(host.address, host.signalingPort, path: host.wsPath);
+    await signaling.connect(host.address, host.signalingPort,
+        path: host.wsPath);
 
     signaling.messages.listen((m) => _onMessage(m, pin));
     setState(() => _status = 'Pairing…');
@@ -115,22 +124,40 @@ class _HomePageState extends State<HomePage> {
   Future<void> _startStreaming() async {
     setState(() => _status = 'Starting stream…');
     await WakelockPlus.enable();
+
+    const env = DefaultPlatformEnvironment();
+    final host = _selected!.address;
+    final videoConfig = VideoConfig(
+        frontCamera: _frontCamera, width: 1280, height: 720, fps: 30);
+    // iOS Simulator -> animated test source; everything else -> real camera.
+    final mediaSource = const MediaSourceFactory().create(env, videoConfig);
+    _testSource = mediaSource is SimulatorTestMediaSource ? mediaSource : null;
+    // Emulator workarounds are applied only for the Android AVD host; real
+    // devices and iOS use standard trickle-ICE straight to the LAN IP.
+    final iceConfig = IceConfiguration.forEnvironment(env, host);
+
     final sender = WebRtcSender(
       signaling: _signaling!,
       deviceId: _deviceId,
-      mediaHostIp: _selected?.address, // route media to the same PC we signal
+      iceConfig: iceConfig,
+      mediaSource: mediaSource,
     );
     _sender = sender;
-    await sender.start(frontCamera: _frontCamera, width: 1280, height: 720, fps: 30, audio: false);
-    _preview.srcObject = sender.localStream;
-    setState(() => _status = 'Streaming to ${_selected!.deviceName}');
+    await sender.start();
+    _preview.srcObject = sender.localStream; // null for the test source
+    setState(() => _status = mediaSource.isTestSource
+        ? '${mediaSource.label} (no camera on Simulator)'
+        : 'Streaming to ${_selected!.deviceName}');
   }
 
   Future<void> _stop() async {
     await _sender?.stop();
     await _signaling?.dispose();
     await WakelockPlus.disable();
-    setState(() => _status = 'Stopped');
+    setState(() {
+      _testSource = null;
+      _status = 'Stopped';
+    });
   }
 
   @override
@@ -148,22 +175,31 @@ class _HomePageState extends State<HomePage> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('PhoneCam'), actions: [
-        IconButton(icon: const Icon(Icons.cameraswitch), onPressed: () => _sender?.switchCamera()),
-        IconButton(icon: const Icon(Icons.flash_on), onPressed: () => _sender?.setTorch(true)),
+        IconButton(
+            icon: const Icon(Icons.cameraswitch),
+            onPressed: () => _sender?.switchCamera()),
+        IconButton(
+            icon: const Icon(Icons.flash_on),
+            onPressed: () => _sender?.setTorch(true)),
       ]),
       body: Padding(
         padding: const EdgeInsets.all(12),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        child:
+            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
           Text(_status, style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          FilledButton.icon(onPressed: _discover, icon: const Icon(Icons.search), label: const Text('Find PC (LAN)')),
+          FilledButton.icon(
+              onPressed: _discover,
+              icon: const Icon(Icons.search),
+              label: const Text('Find PC (LAN)')),
           const SizedBox(height: 8),
           Row(children: [
             Expanded(
               flex: 3,
               child: TextField(
                 controller: _hostController,
-                decoration: const InputDecoration(labelText: 'PC IP (emulator: 10.0.2.2)'),
+                decoration: const InputDecoration(
+                    labelText: 'PC IP (emulator: 10.0.2.2)'),
               ),
             ),
             const SizedBox(width: 8),
@@ -177,9 +213,11 @@ class _HomePageState extends State<HomePage> {
           ]),
           for (final h in _hosts)
             RadioListTile<DiscoveredHost>(
-              value: h, groupValue: _selected,
+              value: h,
+              groupValue: _selected,
               onChanged: (v) => setState(() => _selected = v),
-              title: Text(h.deviceName), subtitle: Text('${h.address}:${h.signalingPort}'),
+              title: Text(h.deviceName),
+              subtitle: Text('${h.address}:${h.signalingPort}'),
             ),
           TextField(
             controller: _pinController,
@@ -188,12 +226,21 @@ class _HomePageState extends State<HomePage> {
           ),
           const SizedBox(height: 8),
           Row(children: [
-            Expanded(child: FilledButton(onPressed: _pairAndStream, child: const Text('Pair & Stream'))),
+            Expanded(
+                child: FilledButton(
+                    onPressed: _pairAndStream,
+                    child: const Text('Pair & Stream'))),
             const SizedBox(width: 8),
-            Expanded(child: OutlinedButton(onPressed: _stop, child: const Text('Stop'))),
+            Expanded(
+                child: OutlinedButton(
+                    onPressed: _stop, child: const Text('Stop'))),
           ]),
           const SizedBox(height: 12),
-          Expanded(child: RTCVideoView(_preview, mirror: _frontCamera)),
+          Expanded(
+            child: _testSource != null
+                ? TestPatternView(source: _testSource!)
+                : RTCVideoView(_preview, mirror: _frontCamera),
+          ),
         ]),
       ),
     );
