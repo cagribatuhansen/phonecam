@@ -82,6 +82,69 @@ public static class Nv12
     }
 
     /// <summary>
+    /// Scales a planar I420 frame of any size/orientation into a fixed-size NV12
+    /// canvas, preserving aspect ratio and letter/pillar-boxing the remainder with
+    /// black. The virtual camera advertises one fixed format (e.g. 1280x720), but a
+    /// phone may send 720x1280 (portrait) or change resolution mid-stream, so every
+    /// decoded frame must be fitted to the camera's format before submission.
+    /// </summary>
+    public static byte[] ComposeLetterboxed(ReadOnlySpan<byte> i420, int srcW, int srcH, int dstW, int dstH)
+    {
+        EnsureEven(dstW, dstH);
+        if (srcW <= 0 || srcH <= 0)
+            throw new ArgumentException($"Invalid source size {srcW}x{srcH}.");
+
+        int srcYSize = srcW * srcH;
+        int srcChromaW = (srcW + 1) / 2, srcChromaH = (srcH + 1) / 2;
+        int srcChromaSize = srcChromaW * srcChromaH;
+        if (i420.Length < srcYSize + 2 * srcChromaSize)
+            throw new ArgumentException("I420 buffer too small.", nameof(i420));
+
+        var dst = new byte[BufferSize(dstW, dstH)];
+        int uvStart = UvPlaneOffset(dstW, dstH);
+        dst.AsSpan(0, uvStart).Fill(16);      // black luma (BT.601 limited range)
+        dst.AsSpan(uvStart).Fill(128);        // neutral chroma
+
+        var (rx, ry, rw, rh) = LetterboxRect(srcW, srcH, dstW, dstH);
+        // Align to even coordinates so the 2x2-subsampled chroma stays in step.
+        rx &= ~1; ry &= ~1; rw &= ~1; rh &= ~1;
+        if (rw <= 0 || rh <= 0) return dst;
+
+        ReadOnlySpan<byte> srcY = i420.Slice(0, srcYSize);
+        ReadOnlySpan<byte> srcU = i420.Slice(srcYSize, srcChromaSize);
+        ReadOnlySpan<byte> srcV = i420.Slice(srcYSize + srcChromaSize, srcChromaSize);
+
+        // Luma: nearest-neighbour scale into the letterbox rect.
+        for (int y = 0; y < rh; y++)
+        {
+            int sy = Math.Min(y * srcH / rh, srcH - 1);
+            int dstRow = (ry + y) * dstW + rx;
+            int srcRow = sy * srcW;
+            for (int x = 0; x < rw; x++)
+            {
+                int sx = Math.Min(x * srcW / rw, srcW - 1);
+                dst[dstRow + x] = srcY[srcRow + sx];
+            }
+        }
+
+        // Chroma: half resolution, U/V interleaved into the NV12 UV plane.
+        int cw = rw / 2, ch = rh / 2;
+        for (int y = 0; y < ch; y++)
+        {
+            int sy = Math.Min(y * srcChromaH / ch, srcChromaH - 1);
+            int dstRow = uvStart + (ry / 2 + y) * dstW + rx;
+            int srcRow = sy * srcChromaW;
+            for (int x = 0; x < cw; x++)
+            {
+                int sx = Math.Min(x * srcChromaW / cw, srcChromaW - 1);
+                dst[dstRow + x * 2] = srcU[srcRow + sx];
+                dst[dstRow + x * 2 + 1] = srcV[srcRow + sx];
+            }
+        }
+        return dst;
+    }
+
+    /// <summary>
     /// Computes the letterbox destination rectangle to fit a source of size
     /// (sw,sh) inside a target (tw,th) preserving aspect ratio.
     /// </summary>

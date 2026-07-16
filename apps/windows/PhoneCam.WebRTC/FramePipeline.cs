@@ -14,6 +14,8 @@ public sealed class FramePipeline : IDisposable
     private readonly StandbyFrameGenerator _standby;
     private readonly Timer _standbyTimer;
     private readonly object _gate = new();
+    private readonly int _outWidth;
+    private readonly int _outHeight;
 
     private long _lastLiveFrameTicks;
     private double _standbyPhase;
@@ -25,6 +27,8 @@ public sealed class FramePipeline : IDisposable
     public FramePipeline(IVirtualCamera camera, int width = 1280, int height = 720, int fps = 30)
     {
         _camera = camera;
+        _outWidth = width;
+        _outHeight = height;
         _standby = new StandbyFrameGenerator(width, height);
         _camera.Start(width, height, fps);
         _running = true;
@@ -39,18 +43,25 @@ public sealed class FramePipeline : IDisposable
         if (!_running) return;
         try
         {
+            // The virtual camera advertises ONE fixed format, but the phone can send a
+            // different resolution/orientation (e.g. 720x1280 portrait) and can change
+            // it mid-stream. Always fit the frame to the camera's format, preserving
+            // aspect ratio (letter/pillar-box). Submitting the raw frame instead would
+            // be rejected (wrong byte count) or rendered with wrong geometry.
             byte[] nv12 = frame.Format switch
             {
-                DecodedPixelFormat.I420 => Nv12.FromI420(frame.Data, frame.Width, frame.Height),
-                DecodedPixelFormat.Rgba32 => Nv12.FromRgba32(frame.Data, frame.Width, frame.Height),
+                DecodedPixelFormat.I420 =>
+                    Nv12.ComposeLetterboxed(frame.Data, frame.Width, frame.Height, _outWidth, _outHeight),
+                DecodedPixelFormat.Rgba32 =>
+                    Nv12.FromRgba32(frame.Data, frame.Width, frame.Height),
                 _ => throw new NotSupportedException($"Unsupported decoded format {frame.Format}."),
             };
             lock (_gate) _lastLiveFrameTicks = Environment.TickCount64;
             _camera.SubmitFrame(new VideoFrame
             {
                 Data = nv12,
-                Width = frame.Width,
-                Height = frame.Height,
+                Width = _outWidth,
+                Height = _outHeight,
                 Format = PixelFormat.Nv12,
                 RotationDegrees = frame.RotationDegrees,
             });

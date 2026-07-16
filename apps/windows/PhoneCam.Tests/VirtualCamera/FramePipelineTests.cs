@@ -36,6 +36,86 @@ public class I420ToNv12Tests
     }
 }
 
+/// <summary>
+/// The phone streams portrait (e.g. 720x1280) while the virtual camera advertises a
+/// fixed landscape format. These cover the fitting that makes real apps (Discord,
+/// Zoom) show a correct picture.
+/// </summary>
+public class ComposeLetterboxedTests
+{
+    private static byte[] MakeI420(int w, int h, byte y, byte u, byte v)
+    {
+        int cw = (w + 1) / 2, ch = (h + 1) / 2;
+        var buf = new byte[w * h + 2 * cw * ch];
+        buf.AsSpan(0, w * h).Fill(y);
+        buf.AsSpan(w * h, cw * ch).Fill(u);
+        buf.AsSpan(w * h + cw * ch, cw * ch).Fill(v);
+        return buf;
+    }
+
+    [Theory]
+    [InlineData(720, 1280)]  // portrait, same byte count as 1280x720 (the silent bug)
+    [InlineData(540, 960)]   // portrait, different byte count (was rejected outright)
+    [InlineData(1280, 720)]  // already matching
+    [InlineData(640, 480)]   // 4:3
+    public void AlwaysProducesExactTargetBufferSize(int srcW, int srcH)
+    {
+        var src = MakeI420(srcW, srcH, 200, 90, 240);
+        var outBuf = Nv12.ComposeLetterboxed(src, srcW, srcH, 1280, 720);
+        Assert.Equal(Nv12.BufferSize(1280, 720), outBuf.Length);
+    }
+
+    [Fact]
+    public void PortraitSourceIsPillarboxed_EdgesBlack_CentreCarriesImage()
+    {
+        const int dstW = 1280, dstH = 720;
+        var src = MakeI420(720, 1280, 200, 90, 240);
+        var outBuf = Nv12.ComposeLetterboxed(src, 720, 1280, dstW, dstH);
+
+        // 720x1280 into 1280x720 -> height-limited: width = 720*720/1280 = 405 -> even 404.
+        var (rx, _, rw, _) = Nv12.LetterboxRect(720, 1280, dstW, dstH);
+        Assert.True(rw < dstW, "portrait must be pillarboxed, not stretched");
+
+        int midRow = (dstH / 2) * dstW;
+        Assert.Equal(16, outBuf[midRow + 2]);                 // left bar is black
+        Assert.Equal(16, outBuf[midRow + dstW - 3]);          // right bar is black
+        Assert.Equal(200, outBuf[midRow + rx + rw / 2]);      // centre has the image
+    }
+
+    [Fact]
+    public void ChromaIsInterleavedAndPreservedInTheImageArea()
+    {
+        const int dstW = 1280, dstH = 720;
+        var src = MakeI420(720, 1280, 200, 90, 240);
+        var outBuf = Nv12.ComposeLetterboxed(src, 720, 1280, dstW, dstH);
+
+        var (rx, _, rw, _) = Nv12.LetterboxRect(720, 1280, dstW, dstH);
+        int uv = Nv12.UvPlaneOffset(dstW, dstH);
+        int uvRow = uv + (dstH / 4) * dstW;                    // a row inside the image
+        int centre = (rx + rw / 2) & ~1;
+        Assert.Equal(90, outBuf[uvRow + centre]);             // U
+        Assert.Equal(240, outBuf[uvRow + centre + 1]);        // V
+        Assert.Equal(128, outBuf[uv + (dstH / 4) * dstW + 0]); // black bar chroma neutral
+    }
+
+    [Fact]
+    public void MatchingAspectFillsFullWidth()
+    {
+        var src = MakeI420(640, 360, 150, 100, 110);
+        var outBuf = Nv12.ComposeLetterboxed(src, 640, 360, 1280, 720);
+        int midRow = (720 / 2) * 1280;
+        Assert.Equal(150, outBuf[midRow + 4]);      // no bars: image reaches the edge
+        Assert.Equal(150, outBuf[midRow + 1275]);
+    }
+
+    [Fact]
+    public void TooSmallSourceBuffer_Throws()
+    {
+        Assert.Throws<ArgumentException>(
+            () => Nv12.ComposeLetterboxed(new byte[10], 720, 1280, 1280, 720));
+    }
+}
+
 /// <summary>In-memory virtual camera capturing submitted frames for assertions.</summary>
 internal sealed class FakeVirtualCamera : IVirtualCamera
 {
