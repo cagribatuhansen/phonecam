@@ -145,6 +145,57 @@ public static class Nv12
     }
 
     /// <summary>
+    /// Scales a packed BGR24 frame of any size/orientation into a fixed-size NV12
+    /// canvas (BT.601), preserving aspect ratio and filling the rest with black.
+    /// This is the path used for WebRTC frames: the VP8 decoder emits BGR24, while
+    /// the virtual camera advertises one fixed NV12 format.
+    /// </summary>
+    public static byte[] ComposeLetterboxedFromBgr24(
+        ReadOnlySpan<byte> bgr, int srcW, int srcH, int dstW, int dstH)
+    {
+        EnsureEven(dstW, dstH);
+        if (srcW <= 0 || srcH <= 0)
+            throw new ArgumentException($"Invalid source size {srcW}x{srcH}.");
+        if (bgr.Length < srcW * srcH * 3)
+            throw new ArgumentException("BGR24 buffer too small.", nameof(bgr));
+
+        var dst = new byte[BufferSize(dstW, dstH)];
+        int uvStart = UvPlaneOffset(dstW, dstH);
+        dst.AsSpan(0, uvStart).Fill(16);   // black luma
+        dst.AsSpan(uvStart).Fill(128);     // neutral chroma
+
+        var (rx, ry, rw, rh) = LetterboxRect(srcW, srcH, dstW, dstH);
+        rx &= ~1; ry &= ~1; rw &= ~1; rh &= ~1;
+        if (rw <= 0 || rh <= 0) return dst;
+
+        // Luma for every pixel; chroma once per 2x2 block (sampling the block origin).
+        for (int y = 0; y < rh; y++)
+        {
+            int sy = Math.Min(y * srcH / rh, srcH - 1);
+            int dstRow = (ry + y) * dstW + rx;
+            int srcRowBase = sy * srcW * 3;
+            for (int x = 0; x < rw; x++)
+            {
+                int sx = Math.Min(x * srcW / rw, srcW - 1);
+                int i = srcRowBase + sx * 3;
+                byte b = bgr[i], g = bgr[i + 1], r = bgr[i + 2];
+
+                dst[dstRow + x] = Clamp((66 * r + 129 * g + 25 * b + 128 >> 8) + 16);
+
+                if ((x & 1) == 0 && (y & 1) == 0)
+                {
+                    int u = (-38 * r - 74 * g + 112 * b + 128 >> 8) + 128;
+                    int v = (112 * r - 94 * g - 18 * b + 128 >> 8) + 128;
+                    int uvIndex = uvStart + ((ry + y) / 2) * dstW + rx + x;
+                    dst[uvIndex] = Clamp(u);
+                    dst[uvIndex + 1] = Clamp(v);
+                }
+            }
+        }
+        return dst;
+    }
+
+    /// <summary>
     /// Computes the letterbox destination rectangle to fit a source of size
     /// (sw,sh) inside a target (tw,th) preserving aspect ratio.
     /// </summary>

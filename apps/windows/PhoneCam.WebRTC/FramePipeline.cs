@@ -50,6 +50,9 @@ public sealed class FramePipeline : IDisposable
             // be rejected (wrong byte count) or rendered with wrong geometry.
             byte[] nv12 = frame.Format switch
             {
+                // The VP8 decoder emits BGR24 — this is the live WebRTC path.
+                DecodedPixelFormat.Bgr24 =>
+                    Nv12.ComposeLetterboxedFromBgr24(frame.Data, frame.Width, frame.Height, _outWidth, _outHeight),
                 DecodedPixelFormat.I420 =>
                     Nv12.ComposeLetterboxed(frame.Data, frame.Width, frame.Height, _outWidth, _outHeight),
                 DecodedPixelFormat.Rgba32 =>

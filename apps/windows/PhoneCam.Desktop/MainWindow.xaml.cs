@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -13,6 +14,32 @@ using PhoneCam.VirtualCamera;
 using PhoneCam.WebRTC;
 
 namespace PhoneCam.Desktop;
+
+/// <summary>
+/// A selectable output quality. Drives BOTH the virtual camera's advertised format
+/// and the resolution/fps requested from the phone via a stream_config message.
+/// </summary>
+public sealed record QualityPreset(string Name, int Width, int Height, int Fps)
+{
+    public override string ToString() => Name;
+
+    public static readonly QualityPreset[] All =
+    {
+        new("480p 30 fps", 854, 480, 30),
+        new("480p 60 fps", 854, 480, 60),
+        new("720p 30 fps", 1280, 720, 30),
+        new("720p 60 fps", 1280, 720, 60),
+        new("1080p 30 fps", 1920, 1080, 30),
+        new("1080p 60 fps", 1920, 1080, 60),
+        new("1440p 30 fps", 2560, 1440, 30),
+        new("1440p 60 fps", 2560, 1440, 60),
+        new("4K 30 fps", 3840, 2160, 30),
+        new("4K 60 fps", 3840, 2160, 60),
+    };
+
+    /// <summary>Default: 720p30 — reliable on most phones and LANs.</summary>
+    public static QualityPreset Default => All[2];
+}
 
 public partial class MainWindow : Window
 {
@@ -27,6 +54,7 @@ public partial class MainWindow : Window
 
     private WriteableBitmap? _previewBitmap;
     private int _frameCount;
+    private QualityPreset _quality = QualityPreset.Default;
     private readonly DispatcherTimer _uiTimer = new() { Interval = TimeSpan.FromSeconds(1) };
 
     public MainWindow()
@@ -40,6 +68,9 @@ public partial class MainWindow : Window
     {
         try
         {
+            QualityBox.ItemsSource = QualityPreset.All;
+            QualityBox.SelectedItem = _quality;
+
             _store = OperatingSystem.IsWindows() ? new DpapiPairedDeviceStore() : new InMemoryPairedDeviceStore();
             _pairing = new PairingService(_store);
 
@@ -73,7 +104,7 @@ public partial class MainWindow : Window
                 try
                 {
                     _vcam = new NativeVirtualCamera();
-                    _pipeline = new FramePipeline(_vcam, 1280, 720, 30);
+                    _pipeline = new FramePipeline(_vcam, _quality.Width, _quality.Height, _quality.Fps);
                     _receiver.FrameDecoded += _pipeline.OnFrameDecoded;
                     VcamStatus.Text = "active";
                     VcamStatus.Foreground = (Brush)FindResource("Ok");
@@ -123,8 +154,14 @@ public partial class MainWindow : Window
 
     private void OnFrameDecoded(object? sender, DecodedVideoFrame frame)
     {
-        if (frame.Format != DecodedPixelFormat.I420) return;
-        byte[] bgra = I420ToBgra(frame.Data, frame.Width, frame.Height);
+        // The VP8 decoder emits packed BGR24; convert to BGRA for the WriteableBitmap.
+        byte[] bgra = frame.Format switch
+        {
+            DecodedPixelFormat.Bgr24 => Bgr24ToBgra(frame.Data, frame.Width, frame.Height),
+            DecodedPixelFormat.I420 => I420ToBgra(frame.Data, frame.Width, frame.Height),
+            _ => Array.Empty<byte>(),
+        };
+        if (bgra.Length == 0) return;
         Dispatch(() =>
         {
             _frameCount++;
@@ -137,6 +174,22 @@ public partial class MainWindow : Window
             }
             _previewBitmap.WritePixels(new Int32Rect(0, 0, frame.Width, frame.Height), bgra, frame.Width * 4, 0);
         });
+    }
+
+    /// <summary>Packed BGR24 -> BGRA32 (just inserts the alpha byte).</summary>
+    private static byte[] Bgr24ToBgra(byte[] bgr, int w, int h)
+    {
+        if (bgr.Length < w * h * 3) return Array.Empty<byte>();
+        var bgra = new byte[w * h * 4];
+        for (int i = 0, j = 0; i < w * h; i++, j += 3)
+        {
+            int o = i * 4;
+            bgra[o] = bgr[j];         // B
+            bgra[o + 1] = bgr[j + 1]; // G
+            bgra[o + 2] = bgr[j + 2]; // R
+            bgra[o + 3] = 255;
+        }
+        return bgra;
     }
 
     // BT.601 I420 -> BGRA for on-screen preview.
@@ -180,6 +233,66 @@ public partial class MainWindow : Window
         PairedList.Items.Clear();
         foreach (var d in _store.GetAll())
             PairedList.Items.Add($"{d.DeviceName} ({d.Platform})");
+    }
+
+    /// <summary>
+    /// Applies a new quality preset: re-opens the virtual camera at that format and
+    /// asks the phone to capture/encode at it via a stream_config message. The phone
+    /// may cap it to what its camera supports (e.g. 4K60 is not universal) — the
+    /// pipeline letterboxes whatever actually arrives into the chosen format.
+    /// </summary>
+    private async void OnQualityChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (QualityBox.SelectedItem is not QualityPreset preset || preset == _quality) return;
+        _quality = preset;
+
+        // 1) Re-open the virtual camera at the new format.
+        if (_vcam is not null)
+        {
+            try
+            {
+                _pipeline?.Dispose();
+                _pipeline = null;
+                _vcam.Stop();
+                _vcam.Start(preset.Width, preset.Height, preset.Fps);
+                _pipeline = new FramePipeline(_vcam, preset.Width, preset.Height, preset.Fps);
+                if (_receiver is not null) _receiver.FrameDecoded += _pipeline.OnFrameDecoded;
+                VcamStatus.Text = "active";
+                VcamStatus.Foreground = (Brush)FindResource("Ok");
+            }
+            catch (Exception ex)
+            {
+                VcamStatus.Text = "error";
+                VcamStatus.Foreground = (Brush)FindResource("Bad");
+                BottomStatus.Text = "Virtual camera: " + ex.Message;
+            }
+        }
+
+        // 2) Ask the phone to send this resolution/fps.
+        try
+        {
+            if (_server is not null && _server.Connections.Count > 0)
+            {
+                await _server.BroadcastAsync(SignalingMessage.Create(
+                    MessageType.StreamConfig,
+                    new StreamConfigPayload
+                    {
+                        Width = preset.Width,
+                        Height = preset.Height,
+                        Fps = preset.Fps,
+                        Codec = "VP8",
+                    }), CancellationToken.None);
+                BottomStatus.Text = $"Requested {preset.Name} from the phone.";
+            }
+            else
+            {
+                BottomStatus.Text = $"{preset.Name} set. Connect a phone to apply.";
+            }
+        }
+        catch (Exception ex)
+        {
+            BottomStatus.Text = "stream_config: " + ex.Message;
+        }
     }
 
     private void OnNewPin(object sender, RoutedEventArgs e) => IssuePin();

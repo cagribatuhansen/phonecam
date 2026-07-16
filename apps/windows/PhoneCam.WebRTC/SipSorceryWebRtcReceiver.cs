@@ -69,15 +69,22 @@ public sealed class SipSorceryWebRtcReceiver : IWebRtcReceiver
     {
         try
         {
-            foreach (var img in _vp8.DecodeVideo(frame, VideoPixelFormatsEnum.I420, format.Codec))
+            // NOTE: VpxVideoEncoder.DecodeVideo ignores the requested pixel format and
+            // always returns packed BGR24 (verified: Sample.Length == W*H*3 for every
+            // resolution). Treating it as I420 produced a garbled rainbow image.
+            foreach (var img in _vp8.DecodeVideo(frame, VideoPixelFormatsEnum.Bgr, format.Codec))
             {
+                int w = (int)img.Width, h = (int)img.Height;
+                if (img.Sample is null || img.Sample.Length < w * h * 3)
+                    continue; // unexpected layout: skip rather than render garbage
+
                 FrameDecoded?.Invoke(this, new DecodedVideoFrame
                 {
                     Data = img.Sample,
-                    Width = (int)img.Width,
-                    Height = (int)img.Height,
-                    Format = DecodedPixelFormat.I420,
-                    TimestampTicks100Ns = timestamp * 1000L, // 90kHz -> approx 100ns is handled downstream
+                    Width = w,
+                    Height = h,
+                    Format = DecodedPixelFormat.Bgr24,
+                    TimestampTicks100Ns = timestamp * 1000L, // 90kHz -> approx 100ns handled downstream
                 });
             }
         }

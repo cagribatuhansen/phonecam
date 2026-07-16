@@ -67,6 +67,10 @@
             <Border Grid.Column="2" Style="{StaticResource Card}">
                 <StackPanel>
                     <TextBlock Text="STREAM" FontWeight="SemiBold" Margin="0,0,0,6"/>
+
+                    <TextBlock Text="Quality (virtual camera + phone request)" Style="{StaticResource Dim}"/>
+                    <ComboBox x:Name="QualityBox" Margin="0,4,0,10" SelectionChanged="OnQualityChanged"/>
+
                     <Grid>
                         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
                         <Grid.RowDefinitions>
